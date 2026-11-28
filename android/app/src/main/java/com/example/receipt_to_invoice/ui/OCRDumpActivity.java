@@ -29,6 +29,7 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import ro.receipt.parser.ReceiptData;
 import ro.receipt.parser.ReceiptParser;
 
 public class OCRDumpActivity extends AppCompatActivity {
@@ -49,10 +50,10 @@ public class OCRDumpActivity extends AppCompatActivity {
                                 fileExecutor.execute(() -> {
 
                                     //Get the exact text returned by the OCR
-                                    Map<String, String> out = ReceiptParser.parse(alignedText, getString(R.string.default_cui));
+                                    ReceiptData out = ReceiptParser.parse(alignedText, getString(R.string.default_cui));
                                     runOnUiThread(() -> {
                                         Intent intent = new Intent(OCRDumpActivity.this, PreviewReceiptDataActivity.class);
-                                        intent.putExtra(PreviewReceiptDataActivity.DATA_EXTRA, new HashMap<>(out)); //create a HashMap from the Map, because HashMap is serializable
+                                        intent.putExtra(PreviewReceiptDataActivity.DATA_EXTRA, out);
                                         startActivity(intent);
                                     });
                                 });
@@ -80,10 +81,10 @@ public class OCRDumpActivity extends AppCompatActivity {
                     public void onSuccess(String alignedText) {
                         fileExecutor.execute(() -> {
                             //Get the exact text returned by the OCR
-                            Map<String, String> out = ReceiptParser.parse(alignedText, getString(R.string.default_cui));
+                            ReceiptData out = ReceiptParser.parse(alignedText, getString(R.string.default_cui));
                             runOnUiThread(() -> {
                                 Intent intent = new Intent(OCRDumpActivity.this, PreviewReceiptDataActivity.class);
-                                intent.putExtra(PreviewReceiptDataActivity.DATA_EXTRA, new HashMap<>(out)); //create a HashMap from the Map, because HashMap is serializable
+                                intent.putExtra(PreviewReceiptDataActivity.DATA_EXTRA, out);
                                 startActivity(intent);
                             });
                         });

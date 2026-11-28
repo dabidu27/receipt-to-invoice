@@ -20,6 +20,20 @@
     <string name="nu_s_a_gasit_cui_client">Nu s-a gasit CUI client</string>
     <string name="default_zero">0</string>
     <string name="camp_gol">Camp gol</string>
+    <string name="produse">Produse</string>
+    <string name="produs_numar">Produs #%1$d</string>
+    <string name="nume_produs">Denumire produs</string>
+    <string name="cantitate">Cantitate</string>
+    <string name="um">U.M.</string>
+    <string name="pret_unitar">Preț unitar brut</string>
+    <string name="total_linie">Total brut linie</string>
+    <string name="cota_tva">Cota TVA</string>
+    <string name="adauga_produs">+ Adaugă produs</string>
+    <string name="sterge_produs">Șterge</string>
+    <string name="defalcare_tva">Defalcare TVA</string>
+    <string name="valoare_tva">Valoare TVA</string>
+    <string name="baza_tva">Sumă brută</string>
+    <string name="cota_format">Cota %1$s (%2$s%%)</string>
 
     <!-- PdfPreviewActivity strings -->
     <string name="invoice_preview">Previzualizare factura</string>
