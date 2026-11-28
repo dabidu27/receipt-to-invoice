@@ -31,9 +31,9 @@ public class InvoiceRepository {
         return invoices;
     }
 
-    public void addInvoice(InvoiceSummary invoice){
+    public void addInvoice(InvoiceSummary invoice) {
         List<InvoiceSummary> current = invoices.getValue();
-        List<InvoiceSummary> updated = new ArrayList<>(current);
+        List<InvoiceSummary> updated = (current != null) ? new ArrayList<>(current) : new ArrayList<>();
         updated.add(invoice);
         invoices.setValue(updated);
     }
