@@ -14,9 +14,12 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.receipt_to_invoice.R;
+import com.example.receipt_to_invoice.data.model.InvoiceSummary;
+import com.example.receipt_to_invoice.data.repository.InvoiceRepository;
 
 import java.util.Calendar;
 import java.util.HashMap;
+import java.util.Locale;
 
 public class PreviewReceiptDataActivity extends AppCompatActivity {
 
@@ -96,6 +99,14 @@ public class PreviewReceiptDataActivity extends AppCompatActivity {
 
             if(invalidField != null)
                 return;
+
+            int year = dtData.getYear();
+            int month = dtData.getMonth() + 1;
+            int day = dtData.getDayOfMonth();
+            String formattedDate = String.format(Locale.getDefault(), "%04d-%02d-%02d", year, month, day);
+            long id = System.currentTimeMillis();
+            InvoiceSummary newInvoice = new InvoiceSummary(id, "INV-NEW", etClientCui.getText().toString(), etTotal.getText().toString(), formattedDate);
+            InvoiceRepository.getInstance().addInvoice(newInvoice);
 
             //Go the invoice preview
             Intent pdfPreview = new Intent(this, PdfPreviewActivity.class);

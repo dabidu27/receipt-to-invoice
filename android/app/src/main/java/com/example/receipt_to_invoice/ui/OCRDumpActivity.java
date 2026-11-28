@@ -112,6 +112,10 @@ public class OCRDumpActivity extends AppCompatActivity {
 
         setTitle(R.string.creeaza_bon);
 
+        if(getSupportActionBar() != null){
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        }
+
         btnPick = findViewById(R.id.btnPick);
         btnPick.setOnClickListener(v -> {
             PopupMenu popupMenu = new PopupMenu(this, btnPick);
@@ -146,6 +150,11 @@ public class OCRDumpActivity extends AppCompatActivity {
         });
     }
 
+    @Override
+    public boolean onSupportNavigateUp() {
+        finish();
+        return true;
+    }
 
     @Override
     protected void onDestroy() {

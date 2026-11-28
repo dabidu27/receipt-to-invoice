@@ -2,6 +2,7 @@ package com.example.receipt_to_invoice.ui;
 
 import android.content.ContentResolver;
 import android.content.ContentValues;
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.pdf.PdfRenderer;
@@ -154,7 +155,14 @@ public class PdfPreviewActivity extends AppCompatActivity {
                     values.clear();
                     values.put(MediaStore.Downloads.IS_PENDING, 0);
                     contentResolver.update(uri, values, null, null);
-                    mainHandler.post(() -> Toast.makeText(this, getString(R.string.save_complete), Toast.LENGTH_SHORT).show());
+                    mainHandler.post(() -> {
+                        Toast.makeText(this, getString(R.string.save_complete), Toast.LENGTH_SHORT).show();
+                        Intent intent = new Intent(this, MainActivity.class);
+                        //The flags clear all intermediate activities off the stack to return cleanly to MainActivity.
+                        intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                        startActivity(intent);
+                        finish();
+                    });
 
                 }catch (IOException e) {
                     //In case of an error, we delete the half-written file
