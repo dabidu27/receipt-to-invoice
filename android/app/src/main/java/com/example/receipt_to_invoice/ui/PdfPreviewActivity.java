@@ -63,15 +63,15 @@ public class PdfPreviewActivity extends AppCompatActivity {
 
         saveButton = findViewById(R.id.saveButton);
 
-        //Files under the assets folder aren't stored as regular files, they are compressed and bundled inside the .apk
-        //FileRenderer, used to render PDFs, needs a real, regular file
-        //So, we take the file out of assets and write it to the cache - then we can take the regular file from the cache and PdfRenderer can use it
-
         setTitle(R.string.invoice_preview);
         if(getSupportActionBar() != null){
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         }
 
+
+        //Files under the assets folder aren't stored as regular files, they are compressed and bundled inside the .apk
+        //FileRenderer, used to render PDFs, needs a real, regular file
+        //So, we take the file out of assets and write it to the cache - then we can take the regular file from the cache and PdfRenderer can use it
         executor.execute(() -> {
 
             File file = copyToCache(getString(R.string.sample_invoice_file_name));
