@@ -15,9 +15,14 @@ import com.example.receipt_to_invoice.data.model.InvoiceSummary;
 
 public class InvoiceListAdapter extends ListAdapter<InvoiceSummary, InvoiceListAdapter.InvoiceViewHolder> {
 
+    public interface RowListener{
+        void onLongClick(InvoiceSummary invoiceSummary, int position);
+    }
 
-    public InvoiceListAdapter(){
+    private RowListener rowListener;
+    public InvoiceListAdapter(RowListener rowListener){
         super(DIFF_CALLBACK);
+        this.rowListener = rowListener;
     }
 
     public static DiffUtil.ItemCallback<InvoiceSummary> DIFF_CALLBACK = new DiffUtil.ItemCallback<InvoiceSummary>() {
@@ -54,10 +59,20 @@ public class InvoiceListAdapter extends ListAdapter<InvoiceSummary, InvoiceListA
         private TextView tvSubtitle;
 
         public InvoiceViewHolder(@NonNull View itemView) {
+
             super(itemView);
 
             tvTitle = itemView.findViewById(R.id.tvTitle);
             tvSubtitle = itemView.findViewById(R.id.tvSubtitle);
+
+            int position = getBindingAdapterPosition();
+            if(position != RecyclerView.NO_POSITION){
+                InvoiceSummary invoiceSummary = getItem(position);
+                itemView.setOnLongClickListener(v -> {
+                    rowListener.onLongClick(invoiceSummary, position);
+                    return true;
+                });
+            }
         }
     }
 }

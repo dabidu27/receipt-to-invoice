@@ -1,10 +1,13 @@
 package com.example.receipt_to_invoice.ui;
 
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.MenuItem;
+import android.view.View;
 import android.widget.PopupMenu;
+import android.widget.ProgressBar;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
@@ -12,6 +15,7 @@ import androidx.activity.result.ActivityResultCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.PickVisualMediaRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.FileProvider;
 import androidx.core.graphics.Insets;
@@ -26,6 +30,7 @@ import com.example.receipt_to_invoice.R;
 import com.example.receipt_to_invoice.data.model.InvoiceSummary;
 import com.example.receipt_to_invoice.ocr.OCR;
 import com.example.receipt_to_invoice.viewmodel.InvoiceViewModel;
+import com.google.android.material.snackbar.Snackbar;
 
 import java.io.File;
 import java.io.IOException;
@@ -36,12 +41,14 @@ import java.util.concurrent.Executors;
 import ro.receipt.parser.ReceiptData;
 import ro.receipt.parser.ReceiptParser;
 
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends AppCompatActivity implements InvoiceListAdapter.RowListener {
 
     private RecyclerView rvInvoices;
     private InvoiceListAdapter adapter;
 
     private InvoiceViewModel viewModel;
+
+    private ProgressBar progressBar;
 
     private final ExecutorService fileExecutor = Executors.newSingleThreadExecutor();
 
@@ -69,15 +76,45 @@ public class MainActivity extends AppCompatActivity {
 
         viewModel = new ViewModelProvider(this).get(InvoiceViewModel.class);
 
+        //If the Activity is freshly created, we have no data, so we fetch it from the db
+        if(savedInstanceState == null){
+            viewModel.refreshInvoices();
+        }
+
         rvInvoices = findViewById(R.id.rvInvoices);
-        adapter = new InvoiceListAdapter();
+        adapter = new InvoiceListAdapter(this);
         rvInvoices.setLayoutManager(new LinearLayoutManager(this));
         rvInvoices.setAdapter(adapter);
+
+        progressBar = findViewById(R.id.progressBar);
 
         viewModel.getInvoices().observe(this, new Observer<List<InvoiceSummary>>() {
             @Override
             public void onChanged(List<InvoiceSummary> invoiceSummaries) {
                 adapter.submitList(invoiceSummaries);
+            }
+        });
+
+        //By default, a progress bar with no horizontal style while be a spinning circle
+        viewModel.getIsLoading().observe(this, new Observer<Boolean>() {
+            @Override
+            public void onChanged(Boolean aBoolean) {
+                if(Boolean.TRUE.equals(aBoolean))
+                    progressBar.setVisibility(View.VISIBLE);
+                else
+                    progressBar.setVisibility(View.GONE);
+            }
+        });
+
+        viewModel.getErrorMessage().observe(this, new Observer<String>() {
+            @Override
+            public void onChanged(String s) {
+                if(s != null && !s.isEmpty()){
+                    Snackbar.make(findViewById(R.id.main), s, Snackbar.LENGTH_INDEFINITE)
+                            .setAnchorView(findViewById(R.id.fabAddInvoice))
+                            .setAction("Incearca din nou", v -> viewModel.retryLastAction())
+                            .show();
+                }
             }
         });
 
@@ -124,7 +161,7 @@ public class MainActivity extends AppCompatActivity {
 
                         @Override
                         public void onError(String message) {
-                            Toast.makeText(MainActivity.this, getString(R.string.ocr_error, message), Toast.LENGTH_SHORT).show();
+                            runOnUiThread(()->Toast.makeText(MainActivity.this, getString(R.string.ocr_error, message), Toast.LENGTH_SHORT).show());
                         }
                     });
                 }
@@ -165,6 +202,22 @@ public class MainActivity extends AppCompatActivity {
 
         });
 
+    }
+
+    @Override
+    public void onLongClick(InvoiceSummary invoiceSummary, int position) {
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(this).setTitle("Sterge").setMessage("Ești sigur că vrei să ștergi această factură?");
+        builder.setPositiveButton("Yes", new DialogInterface.OnClickListener() {
+            @Override
+            public void onClick(DialogInterface dialog, int which) {
+                viewModel.deleteInvoice(invoiceSummary.id);
+            }
+        });
+
+        builder.setNegativeButton("No", null);
+
+        builder.show();
     }
 
     @Override

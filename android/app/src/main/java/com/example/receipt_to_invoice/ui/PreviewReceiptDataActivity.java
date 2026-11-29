@@ -10,14 +10,19 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.lifecycle.Observer;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.example.receipt_to_invoice.R;
 import com.example.receipt_to_invoice.data.model.InvoiceSummary;
 import com.example.receipt_to_invoice.data.repository.InvoiceRepository;
+import com.example.receipt_to_invoice.viewmodel.InvoiceViewModel;
+import com.google.android.material.snackbar.Snackbar;
 
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -46,6 +51,10 @@ public class PreviewReceiptDataActivity extends AppCompatActivity {
 
     private Button btnToInvoice;
 
+    private ReceiptData pendingReceiptData;
+
+    private Snackbar errorSnackbar;
+
     public static class ParsedDate {
         public final int year;
         public final int month; // 1 - 12 (calendar month)
@@ -62,6 +71,8 @@ public class PreviewReceiptDataActivity extends AppCompatActivity {
             return Math.max(0, month - 1);
         }
     }
+
+    private InvoiceViewModel invoiceViewModel;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -81,8 +92,58 @@ public class PreviewReceiptDataActivity extends AppCompatActivity {
 
         setupControls();
 
+        if(savedInstanceState != null){
+            pendingReceiptData = (ReceiptData)savedInstanceState.getSerializable("PENDING_DATA");
+        }
+
+        invoiceViewModel = new ViewModelProvider(this).get(InvoiceViewModel.class);
+        invoiceViewModel.getIsLoading().observe(this, new Observer<Boolean>() {
+            @Override
+            public void onChanged(Boolean aBoolean) {
+                if(Boolean.TRUE.equals(aBoolean))
+                    btnToInvoice.setEnabled(false);
+                else
+                    btnToInvoice.setEnabled(true);
+            }
+        });
+        invoiceViewModel.getErrorMessage().observe(this, new Observer<String>() {
+            @Override
+            public void onChanged(String s) {
+                if(s != null && !s.isEmpty()){
+                    if(errorSnackbar != null) //Prevent stacking 2 snackbars
+                        errorSnackbar.dismiss();
+                    errorSnackbar = Snackbar.make(findViewById(R.id.main), s, Snackbar.LENGTH_INDEFINITE).
+                            setAnchorView(btnToInvoice)
+                            .setAction("Incearca din nou", v -> invoiceViewModel.retryLastAction());
+                    errorSnackbar.show();
+                }else{
+                    if(errorSnackbar != null) {
+                        errorSnackbar.dismiss();
+                        errorSnackbar = null;
+                    }
+                }
+            }
+        });
+
         Intent intent = getIntent();
         ReceiptData receiptData = (ReceiptData) intent.getSerializableExtra(DATA_EXTRA);
+
+        invoiceViewModel.getCanAdvance().observe(this, new Observer<InvoiceSummary>() {
+            @Override
+            public void onChanged(InvoiceSummary invoiceSummary) {
+                if(invoiceSummary != null && pendingReceiptData != null){
+                    // Go to the invoice preview
+                    Intent pdfPreview = new Intent(PreviewReceiptDataActivity.this, PdfPreviewActivity.class);
+                    pdfPreview.putExtra(DATA_EXTRA, pendingReceiptData);
+                    startActivity(pdfPreview);
+
+                    //Make the LiveData inside the viewmodel null, so at the next invoice creation it can move again from null to an InvoiceSummary object and this piece of code is triggered
+                    invoiceViewModel.clearSavedSummary();
+                }
+            }
+        });
+
+
         String rawDate = null;
         if (receiptData != null) {
             etClientCui.setText(receiptData.clientCui != null ? receiptData.clientCui : getString(R.string.nu_s_a_gasit_cui_client));
@@ -194,15 +255,12 @@ public class PreviewReceiptDataActivity extends AppCompatActivity {
                     updatedItems,
                     updatedVatRows
             );
+            pendingReceiptData = updatedReceiptData;
 
             long id = System.currentTimeMillis();
             InvoiceSummary newInvoice = new InvoiceSummary(id, "INV-NEW", etClientCui.getText().toString(), etTotal.getText().toString(), formattedDate);
-            InvoiceRepository.getInstance().addInvoice(newInvoice);
+            invoiceViewModel.addInvoice(newInvoice);
 
-            // Go to the invoice preview
-            Intent pdfPreview = new Intent(this, PdfPreviewActivity.class);
-            pdfPreview.putExtra(DATA_EXTRA, updatedReceiptData);
-            startActivity(pdfPreview);
         });
     }
 
@@ -310,5 +368,12 @@ public class PreviewReceiptDataActivity extends AppCompatActivity {
     public boolean onSupportNavigateUp() {
         finish();
         return true;
+    }
+
+    //Make sure the pendingReceiptData object survives rotation
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putSerializable("PENDING_RECEIPT", pendingReceiptData);
     }
 }

@@ -43,4 +43,10 @@ dependencies {
     // bundled Latin-script text recognizer, works offline
     implementation("com.google.mlkit:text-recognition:16.0.1")
     implementation(project(":parser"))
+     //Retrofit - turns interface into HTTP calls; it brings OkHttp with it
+    implementation ("com.squareup.retrofit2:retrofit:2.11.0")
+    //JSON Converter - turns JSON into Java classes with Gson; it brings Gson with it
+    implementation("com.squareup.retrofit2:converter-gson:2.11.0")
+    //Optional: logs requests and responses in Logcat while developing
+    implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
 }
