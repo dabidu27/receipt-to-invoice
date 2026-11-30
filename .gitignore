@@ -29,3 +29,7 @@ local.properties
 *.log
 *.hprof
 testdata/
+
+app/src/main/assets/sample_invoice.pdf
+
+.env
