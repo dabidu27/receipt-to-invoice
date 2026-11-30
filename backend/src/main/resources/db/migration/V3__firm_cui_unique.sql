@@ -1,0 +1,1 @@
+ALTER TABLE firms ADD CONSTRAINT firms_cui_key UNIQUE (cui);
