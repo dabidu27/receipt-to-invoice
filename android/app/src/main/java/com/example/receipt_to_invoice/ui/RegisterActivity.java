@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.os.Bundle;
 
 import androidx.activity.EdgeToEdge;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -49,6 +50,11 @@ public class RegisterActivity extends AppCompatActivity {
         etPassword = findViewById(R.id.etRegisterPassword);
         btnRegister = findViewById(R.id.btnRegister);
 
+        if(savedInstanceState != null){
+            etEmail.setText(savedInstanceState.getString("Email", ""));
+            etPassword.setText(savedInstanceState.getString("Password", ""));
+            etCui.setText(savedInstanceState.getString("CUI", ""));
+        }
 
         viewModel = new ViewModelProvider(this).get(AuthViewModel.class);
         viewModel.getIsLoading().observe(this, new Observer<Boolean>() {
@@ -121,5 +127,13 @@ public class RegisterActivity extends AppCompatActivity {
 
         RegisterRequestDTO registerRequest = new RegisterRequestDTO(email, password, cui);
         viewModel.register(registerRequest);
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString("Email", etEmail.getText().toString());
+        outState.putString("Password", etPassword.getText().toString());
+        outState.putString("CUI", etCui.getText().toString());
     }
 }
