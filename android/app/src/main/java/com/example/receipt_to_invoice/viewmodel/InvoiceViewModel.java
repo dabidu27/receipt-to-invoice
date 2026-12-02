@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel;
 
 import com.example.receipt_to_invoice.data.api.ApiClient;
 import com.example.receipt_to_invoice.data.model.InvoiceSummary;
+import com.example.receipt_to_invoice.data.model.RegisterRequestDTO;
 import com.example.receipt_to_invoice.data.repository.InvoiceRepository;
 
 import java.util.ArrayList;

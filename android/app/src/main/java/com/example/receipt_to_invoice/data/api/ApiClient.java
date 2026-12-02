@@ -19,7 +19,7 @@ public class ApiClient {
 
         OkHttpClient client = new OkHttpClient.Builder().addInterceptor(logging).build();
 
-        Retrofit retrofit = new Retrofit.Builder().baseUrl("https://placeholder/").client(client).addConverterFactory(GsonConverterFactory.create()).build();
+        Retrofit retrofit = new Retrofit.Builder().baseUrl("http://localhost:8080/").client(client).addConverterFactory(GsonConverterFactory.create()).build();
         invoiceSummaryApi = retrofit.create(InvoiceSummaryApi.class);
     }
 

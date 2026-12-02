@@ -46,4 +46,18 @@
     <string name="save_failed_with_error">Salvarea a esuat: %1$s</string>
     <string name="failed_to_copy_to_cache">Copierea %1$s in cache a esuat</string>
     <string name="error_loading_asset">Eroare la incarcarea fisierului: %1$s</string>
+
+    <!-- Auth screens (Login & Register) -->
+    <string name="login_title">Autentificare</string>
+    <string name="login_subtitle">Intră în cont pentru a gestiona facturile</string>
+    <string name="register_title">Creează cont</string>
+    <string name="register_subtitle">Completează datele pentru a începe</string>
+    <string name="email_label">Email</string>
+    <string name="password_label">Parolă</string>
+    <string name="cui_label">CUI</string>
+    <string name="cui_helper">Ex: RO12345678</string>
+    <string name="login_button">Autentifică-te</string>
+    <string name="register_button">Înregistrează-te</string>
+    <string name="no_account_prompt">Nu ai cont? Înregistrează-te</string>
+    <string name="have_account_prompt">Ai deja cont? Autentifică-te</string>
 </resources>

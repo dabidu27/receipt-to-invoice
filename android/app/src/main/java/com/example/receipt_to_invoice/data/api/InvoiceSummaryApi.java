@@ -1,6 +1,10 @@
 package com.example.receipt_to_invoice.data.api;
 
 import com.example.receipt_to_invoice.data.model.InvoiceSummary;
+import com.example.receipt_to_invoice.data.model.LoginRequestDTO;
+import com.example.receipt_to_invoice.data.model.LoginResponseDTO;
+import com.example.receipt_to_invoice.data.model.RegisterRequestDTO;
+import com.example.receipt_to_invoice.data.model.RegisterResponseDTO;
 
 import java.util.List;
 
@@ -21,4 +25,10 @@ public interface InvoiceSummaryApi {
 
     @DELETE("invoice_summary/{id}")
     Call<Void> deleteInvoiceSummary(@Path("id") long id);
+
+    @POST("/api/auth/register")
+    Call<RegisterResponseDTO> register(@Body RegisterRequestDTO registerRequest);
+
+    @POST("/api/auth/login")
+    Call<LoginResponseDTO> login(@Body LoginRequestDTO loginRequest);
 }
