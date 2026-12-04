@@ -31,4 +31,7 @@ public interface InvoiceSummaryApi {
 
     @POST("/api/auth/login")
     Call<LoginResponseDTO> login(@Body LoginRequestDTO loginRequest);
+
+    @GET("/me")
+    Call<RegisterResponseDTO> me();
 }

@@ -1,9 +1,11 @@
 package com.example.receipt_to_invoice.ui;
 
+import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.PopupMenu;
@@ -27,7 +29,9 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.receipt_to_invoice.R;
+import com.example.receipt_to_invoice.data.api.ApiClient;
 import com.example.receipt_to_invoice.data.model.InvoiceSummary;
+import com.example.receipt_to_invoice.data.model.RegisterResponseDTO;
 import com.example.receipt_to_invoice.ocr.OCR;
 import com.example.receipt_to_invoice.viewmodel.InvoiceViewModel;
 import com.google.android.material.snackbar.Snackbar;
@@ -38,6 +42,11 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 import ro.receipt.parser.ReceiptData;
 import ro.receipt.parser.ReceiptParser;
 
@@ -72,9 +81,29 @@ public class MainActivity extends AppCompatActivity implements InvoiceListAdapte
             return insets;
         });
 
+        //Test access token added to request by the interceptor
+
+//        ApiClient.getInstance().getInvoiceSummaryApi().me().enqueue(new Callback<RegisterResponseDTO>() {
+//            @Override
+//            public void onResponse(Call<RegisterResponseDTO> call, Response<RegisterResponseDTO> response) {
+//                if(response.isSuccessful() && response.body() != null){
+//                    RegisterResponseDTO body = response.body();
+//                    Log.d("ME TEST", body.toString());
+//                }else{
+//                    Log.d("ME TEST", "Server error: " + response.code());
+//                }
+//            }
+//
+//            @Override
+//            public void onFailure(Call<RegisterResponseDTO> call, Throwable throwable) {
+//                Log.d("ME TEST", "Server error: " + throwable.getMessage());
+//            }
+//        });
+
         setTitle("Receipt to Invoice");
 
         viewModel = new ViewModelProvider(this).get(InvoiceViewModel.class);
+
 
         //If the Activity is freshly created, we have no data, so we fetch it from the db
         if(savedInstanceState == null){

@@ -29,4 +29,18 @@ public class RegisterResponseDTO {
     public String getEmail() {
         return email;
     }
+
+//    @Override
+//    public String toString() {
+//        return "RegisterResponseDTO{" +
+//                "id=" + id +
+//                ", email='" + email + '\'' +
+//                ", name='" + name + '\'' +
+//                ", cui='" + cui + '\'' +
+//                ", address='" + address + '\'' +
+//                ", regNumber='" + regNumber + '\'' +
+//                ", iban='" + iban + '\'' +
+//                ", invoiceSeries='" + invoiceSeries + '\'' +
+//                '}';
+//    }
 }

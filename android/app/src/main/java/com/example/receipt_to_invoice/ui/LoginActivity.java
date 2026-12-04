@@ -1,5 +1,6 @@
 package com.example.receipt_to_invoice.ui;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.widget.Button;
 
@@ -12,6 +13,7 @@ import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.example.receipt_to_invoice.R;
+import com.example.receipt_to_invoice.data.api.ApiClient;
 import com.example.receipt_to_invoice.data.model.LoginRequestDTO;
 import com.example.receipt_to_invoice.data.model.LoginResponseDTO;
 import com.example.receipt_to_invoice.viewmodel.AuthViewModel;
@@ -71,8 +73,15 @@ public class LoginActivity extends AppCompatActivity {
         viewModel.getCanAdvanceLogin().observe(this, new Observer<LoginResponseDTO>() {
             @Override
             public void onChanged(LoginResponseDTO loginResponseDTO) {
+                if(loginResponseDTO == null)
+                    return;
                 String accessToken = loginResponseDTO.getAccessToken();
                 String refreshToken = loginResponseDTO.getRefreshToken();
+                //Save the tokens
+                ApiClient.getInstance().getTokenManager().saveTokens(accessToken, refreshToken);
+                Intent intent = new Intent(LoginActivity.this, MainActivity.class);
+                finish();
+                startActivity(intent);
             }
         });
 
