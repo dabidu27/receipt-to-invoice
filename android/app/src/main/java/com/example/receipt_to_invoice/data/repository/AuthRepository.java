@@ -3,8 +3,10 @@ package com.example.receipt_to_invoice.data.repository;
 import com.example.receipt_to_invoice.data.api.ApiClient;
 import com.example.receipt_to_invoice.data.model.LoginRequestDTO;
 import com.example.receipt_to_invoice.data.model.LoginResponseDTO;
+import com.example.receipt_to_invoice.data.model.LogoutRequestDTO;
 import com.example.receipt_to_invoice.data.model.RegisterRequestDTO;
 import com.example.receipt_to_invoice.data.model.RegisterResponseDTO;
+import com.google.gson.JsonObject;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -20,6 +22,11 @@ public class AuthRepository {
     public interface LoginCallback{
         void onSuccess(LoginResponseDTO loginResponse);
         void onError(String error);
+    }
+
+    public interface LogoutCallback{
+        void onSuccess();
+        void onError(String message);
     }
 
     private static AuthRepository instance;
@@ -73,6 +80,30 @@ public class AuthRepository {
             public void onFailure(Call<LoginResponseDTO> call, Throwable throwable) {
                 if(loginCallback != null)
                     loginCallback.onError("Server error: " + throwable.getMessage());
+            }
+        });
+    }
+
+    public void logout(LogoutRequestDTO body, LogoutCallback callback){
+        //Create json body from refreshToken
+
+        ApiClient.getInstance().getInvoiceSummaryApi().logout(body).enqueue(new Callback<Void>() {
+            @Override
+            public void onResponse(Call<Void> call, Response<Void> response) {
+                if(response.isSuccessful()){
+                    if(callback != null){
+                        callback.onSuccess();
+                    }
+                }else{
+                    if(callback != null)
+                        callback.onError("Server error: " + response.code());
+                }
+            }
+
+            @Override
+            public void onFailure(Call<Void> call, Throwable throwable) {
+                if(callback != null)
+                    callback.onError("Server error : " + throwable.getMessage());
             }
         });
     }

@@ -1,5 +1,6 @@
 package ro.receipt.backend.service;
 
+import jakarta.transaction.Transactional;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -45,10 +46,11 @@ public class AuthService {
         return tokenService.issue(firm);
     }
 
+    @Transactional
     public TokenResponseDto refresh(RefreshRequestDto request){
         //Consume the old token, and generate a new pair
         String refreshToken = request.refreshToken();
-        //Consume the old token, it will return the firmId
+        //Consume the old token, it will return the firmId if the token is not revoked and if it is not expired. If the token is revoke or expired, an exception is throw, because firmId, which is the Long in Optional<Long> returned by consumeToken, will be null
         Long firmId = tokenService.consumeRefreshToken(refreshToken).orElseThrow(() ->  new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials"));
         //Use the firmId to find the full Firm
         Firm firm = firmRepository.findById(firmId).orElseThrow(() ->  new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials"));

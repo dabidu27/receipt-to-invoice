@@ -129,4 +129,9 @@ public class InvoiceRepository {
             }
         });
     }
+
+    public void clearArray(){
+        invoices.setValue(new ArrayList<>());
+    }
+
 }

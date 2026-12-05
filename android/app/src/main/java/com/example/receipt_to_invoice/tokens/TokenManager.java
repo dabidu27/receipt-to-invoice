@@ -65,8 +65,9 @@ public class TokenManager {
         return sharedPrefs.getString(KEY_REFRESH_TOKEN, null);
     }
 
-    public boolean hasSession(){
-        return getRefreshToken() != null;
+    public synchronized boolean hasSession(){
+        String refresh = getRefreshToken();
+        return refresh != null && !refresh.isBlank();
     }
 
     public synchronized void clearTokens(){

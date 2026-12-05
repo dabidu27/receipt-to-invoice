@@ -33,3 +33,13 @@ testdata/
 app/src/main/assets/sample_invoice.pdf
 
 .env
+.env.*
+!.env.example
+application-local.properties
+application-local.yml
+*.pem
+*.key
+*.p12
+*.jks
+.idea/
+build/

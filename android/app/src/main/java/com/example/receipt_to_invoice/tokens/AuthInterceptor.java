@@ -28,7 +28,7 @@ public class AuthInterceptor implements Interceptor {
         //Get the url path
         String path = request.url().encodedPath();
         //Skip auth requests
-        if(path.startsWith("/api/auth/login") || path.startsWith("/api/auth/refresh") || path.startsWith("/api/auth/register")){
+        if(path.startsWith("/api/auth/login") || path.startsWith("/api/auth/refresh") || path.startsWith("/api/auth/register") || path.startsWith("/api/auth/logout")){
             return chain.proceed(request); //Proceed with the original request
         }
 

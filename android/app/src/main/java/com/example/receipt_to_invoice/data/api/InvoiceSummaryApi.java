@@ -3,8 +3,10 @@ package com.example.receipt_to_invoice.data.api;
 import com.example.receipt_to_invoice.data.model.InvoiceSummary;
 import com.example.receipt_to_invoice.data.model.LoginRequestDTO;
 import com.example.receipt_to_invoice.data.model.LoginResponseDTO;
+import com.example.receipt_to_invoice.data.model.LogoutRequestDTO;
 import com.example.receipt_to_invoice.data.model.RegisterRequestDTO;
 import com.example.receipt_to_invoice.data.model.RegisterResponseDTO;
+import com.google.gson.JsonObject;
 
 import java.util.List;
 
@@ -31,6 +33,9 @@ public interface InvoiceSummaryApi {
 
     @POST("/api/auth/login")
     Call<LoginResponseDTO> login(@Body LoginRequestDTO loginRequest);
+
+    @POST("/api/auth/logout")
+    Call<Void> logout(@Body LogoutRequestDTO logoutRequest);
 
     @GET("/me")
     Call<RegisterResponseDTO> me();

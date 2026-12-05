@@ -10,6 +10,7 @@ import androidx.annotation.Nullable;
 
 import com.example.receipt_to_invoice.ReceiptToInvoiceApp;
 import com.example.receipt_to_invoice.data.model.LoginResponseDTO;
+import com.example.receipt_to_invoice.data.repository.InvoiceRepository;
 import com.example.receipt_to_invoice.ui.LoginActivity;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
@@ -63,7 +64,7 @@ public class TokenRefreshAuthenticator implements Authenticator {
             return null;
         //Ignore 401s coming from login/refresh itself
         String path = response.request().url().encodedPath();
-        if (path.startsWith("/api/auth/login") || path.startsWith("/api/auth/refresh")) {
+        if (path.startsWith("/api/auth/login") || path.startsWith("/api/auth/refresh") || path.startsWith("/api/auth/logout")) {
             return null;
         }
 
@@ -125,6 +126,8 @@ public class TokenRefreshAuthenticator implements Authenticator {
         tokenManager.clearTokens();
         //Move the user to login page
         mainHandler.post(() -> {
+            //Clear the in-memory array, same edge case as for logout - because this is sort of a forced logout
+            InvoiceRepository.getInstance().clearArray();
             Context appContext = ReceiptToInvoiceApp.getAppContext();
             Intent intent = new Intent(appContext, LoginActivity.class);
             //Because we are not calling startActivity from an Activity, but from a context, which as no UI screen or back stack, Android would throw an exception

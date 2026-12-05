@@ -1,11 +1,13 @@
 package com.example.receipt_to_invoice.ui;
 
-import android.content.Context;
+import static android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK;
+import static android.content.Intent.FLAG_ACTIVITY_NEW_TASK;
+
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
-import android.util.Log;
+import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.PopupMenu;
@@ -17,6 +19,7 @@ import androidx.activity.result.ActivityResultCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.PickVisualMediaRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.FileProvider;
@@ -31,7 +34,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.receipt_to_invoice.R;
 import com.example.receipt_to_invoice.data.api.ApiClient;
 import com.example.receipt_to_invoice.data.model.InvoiceSummary;
-import com.example.receipt_to_invoice.data.model.RegisterResponseDTO;
+import com.example.receipt_to_invoice.data.model.LogoutRequestDTO;
 import com.example.receipt_to_invoice.ocr.OCR;
 import com.example.receipt_to_invoice.viewmodel.InvoiceViewModel;
 import com.google.android.material.snackbar.Snackbar;
@@ -42,11 +45,6 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import retrofit2.Call;
-import retrofit2.Callback;
-import retrofit2.Response;
 import ro.receipt.parser.ReceiptData;
 import ro.receipt.parser.ReceiptParser;
 
@@ -67,7 +65,6 @@ public class MainActivity extends AppCompatActivity implements InvoiceListAdapte
     private Uri cameraPhotoUri;
 
     private final OCR ocr = new OCR();
-
 
 
     @Override
@@ -132,6 +129,24 @@ public class MainActivity extends AppCompatActivity implements InvoiceListAdapte
                     progressBar.setVisibility(View.VISIBLE);
                 else
                     progressBar.setVisibility(View.GONE);
+            }
+        });
+
+        viewModel.getCanAdvanceLogout().observe(this, new Observer<String>() {
+            @Override
+            public void onChanged(String s) {
+                if(s != null && s.equals("Advance")){  //If the logout request was successful
+                    //Clear the tokens from RAM
+                    ApiClient.getInstance().getTokenManager().clearTokens();
+                    //Move the user to the login page
+                    //The jwt will still be usable until TTL, but because the user is moved to login, it will be forced to relog in and another pair of tokens will be given from the server
+                    Intent intent = new Intent(MainActivity.this, LoginActivity.class);
+                    //Clear the back stack
+                    intent.setFlags(FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TASK);
+                    startActivity(intent);
+                    finish();
+                    viewModel.clearCanAdvanceLogout();
+                }
             }
         });
 
@@ -254,5 +269,43 @@ public class MainActivity extends AppCompatActivity implements InvoiceListAdapte
         super.onDestroy();
         fileExecutor.shutdown();
         ocr.close();
+    }
+
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.tab_menu, menu);
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        int id = item.getItemId();
+        if(id == R.id.menu_deconectare){
+            if(Boolean.TRUE.equals(viewModel.getIsLoading().getValue()))
+                return super.onOptionsItemSelected(item);
+            //Logout - the server revokes the refresh token and we move the user to the login page
+            //Get refresh token
+            String refreshToken = ApiClient.getInstance().getTokenManager().getRefreshToken();
+            //If the token does not exist, we do not make the server call, as there is nothing to revoke
+            //We just clear the in-memory array and move the user to login
+            if(refreshToken == null || refreshToken.isBlank()){
+                viewModel.clearInMemoryArray();
+                //Clear the tokens from RAM
+                ApiClient.getInstance().getTokenManager().clearTokens();
+                //Move the user to the login page
+                //The jwt will still be usable until TTL, but because the user is moved to login, it will be forced to relog in and another pair of tokens will be given from the server
+                Intent intent = new Intent(MainActivity.this, LoginActivity.class);
+                //Clear the back stack
+                intent.setFlags(FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TASK);
+                startActivity(intent);
+                finish();
+                return true;
+            }
+            //Revoke the token on the server
+            viewModel.logout(new LogoutRequestDTO(refreshToken));
+
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
     }
 }
