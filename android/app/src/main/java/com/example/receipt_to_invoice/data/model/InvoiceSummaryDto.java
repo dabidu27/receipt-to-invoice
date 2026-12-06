@@ -2,14 +2,14 @@ package com.example.receipt_to_invoice.data.model;
 
 import java.util.Objects;
 
-public class InvoiceSummary {
+public class InvoiceSummaryDto {
     public final long id; // used later for GET /invoices/{id}/pdf
     public final String number; // e.g. "INV-0007"
     public final String clientCui;
     public final String total; // kept as text, e.g. "600.27"
     public final String date; // "2026-11-04"
 
-    public InvoiceSummary(long id, String number, String clientName, String total, String date) {
+    public InvoiceSummaryDto(long id, String number, String clientName, String total, String date) {
         this.id = id;
         this.number = number;
         this.clientCui = clientName;
@@ -21,7 +21,7 @@ public class InvoiceSummary {
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        InvoiceSummary that = (InvoiceSummary) o;
+        InvoiceSummaryDto that = (InvoiceSummaryDto) o;
         return id == that.id &&
                 Objects.equals(number, that.number) &&
                 Objects.equals(clientCui, that.clientCui) &&

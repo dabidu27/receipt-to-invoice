@@ -19,8 +19,7 @@ import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.example.receipt_to_invoice.R;
-import com.example.receipt_to_invoice.data.model.InvoiceSummary;
-import com.example.receipt_to_invoice.data.repository.InvoiceRepository;
+import com.example.receipt_to_invoice.data.model.InvoiceSummaryDto;
 import com.example.receipt_to_invoice.viewmodel.InvoiceViewModel;
 import com.google.android.material.snackbar.Snackbar;
 
@@ -128,10 +127,10 @@ public class PreviewReceiptDataActivity extends AppCompatActivity {
         Intent intent = getIntent();
         ReceiptData receiptData = (ReceiptData) intent.getSerializableExtra(DATA_EXTRA);
 
-        invoiceViewModel.getCanAdvance().observe(this, new Observer<InvoiceSummary>() {
+        invoiceViewModel.getCanAdvance().observe(this, new Observer<InvoiceSummaryDto>() {
             @Override
-            public void onChanged(InvoiceSummary invoiceSummary) {
-                if(invoiceSummary != null && pendingReceiptData != null){
+            public void onChanged(InvoiceSummaryDto invoiceSummaryDto) {
+                if(invoiceSummaryDto != null && pendingReceiptData != null){
                     // Go to the invoice preview
                     Intent pdfPreview = new Intent(PreviewReceiptDataActivity.this, PdfPreviewActivity.class);
                     pdfPreview.putExtra(DATA_EXTRA, pendingReceiptData);
@@ -258,7 +257,7 @@ public class PreviewReceiptDataActivity extends AppCompatActivity {
             pendingReceiptData = updatedReceiptData;
 
             long id = System.currentTimeMillis();
-            InvoiceSummary newInvoice = new InvoiceSummary(id, "INV-NEW", etClientCui.getText().toString(), etTotal.getText().toString(), formattedDate);
+            InvoiceSummaryDto newInvoice = new InvoiceSummaryDto(id, "INV-NEW", etClientCui.getText().toString(), etTotal.getText().toString(), formattedDate);
             invoiceViewModel.addInvoice(newInvoice);
 
         });

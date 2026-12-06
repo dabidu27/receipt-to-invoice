@@ -1,12 +1,11 @@
 package com.example.receipt_to_invoice.data.api;
 
-import com.example.receipt_to_invoice.data.model.InvoiceSummary;
+import com.example.receipt_to_invoice.data.model.InvoiceSummaryDto;
 import com.example.receipt_to_invoice.data.model.LoginRequestDTO;
 import com.example.receipt_to_invoice.data.model.LoginResponseDTO;
 import com.example.receipt_to_invoice.data.model.LogoutRequestDTO;
 import com.example.receipt_to_invoice.data.model.RegisterRequestDTO;
 import com.example.receipt_to_invoice.data.model.RegisterResponseDTO;
-import com.google.gson.JsonObject;
 
 import java.util.List;
 
@@ -19,11 +18,11 @@ import retrofit2.http.Path;
 
 public interface InvoiceSummaryApi {
 
-    @GET("invoice_summary")
-    Call<List<InvoiceSummary>> getInvoicesSummaries();
+    @GET("/api/summary")
+    Call<List<InvoiceSummaryDto>> getInvoicesSummaries();
 
     @POST("invoice_summary")
-    Call<InvoiceSummary> postInvoiceSummary(@Body InvoiceSummary invoiceSummary);
+    Call<InvoiceSummaryDto> postInvoiceSummary(@Body InvoiceSummaryDto invoiceSummaryDto);
 
     @DELETE("invoice_summary/{id}")
     Call<Void> deleteInvoiceSummary(@Path("id") long id);

@@ -11,12 +11,12 @@ import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.receipt_to_invoice.R;
-import com.example.receipt_to_invoice.data.model.InvoiceSummary;
+import com.example.receipt_to_invoice.data.model.InvoiceSummaryDto;
 
-public class InvoiceListAdapter extends ListAdapter<InvoiceSummary, InvoiceListAdapter.InvoiceViewHolder> {
+public class InvoiceListAdapter extends ListAdapter<InvoiceSummaryDto, InvoiceListAdapter.InvoiceViewHolder> {
 
     public interface RowListener{
-        void onLongClick(InvoiceSummary invoiceSummary, int position);
+        void onLongClick(InvoiceSummaryDto invoiceSummaryDto, int position);
     }
 
     private RowListener rowListener;
@@ -25,14 +25,14 @@ public class InvoiceListAdapter extends ListAdapter<InvoiceSummary, InvoiceListA
         this.rowListener = rowListener;
     }
 
-    public static DiffUtil.ItemCallback<InvoiceSummary> DIFF_CALLBACK = new DiffUtil.ItemCallback<InvoiceSummary>() {
+    public static DiffUtil.ItemCallback<InvoiceSummaryDto> DIFF_CALLBACK = new DiffUtil.ItemCallback<InvoiceSummaryDto>() {
         @Override
-        public boolean areItemsTheSame(@NonNull InvoiceSummary oldItem, @NonNull InvoiceSummary newItem) {
+        public boolean areItemsTheSame(@NonNull InvoiceSummaryDto oldItem, @NonNull InvoiceSummaryDto newItem) {
             return oldItem.id == newItem.id;
         }
 
         @Override
-        public boolean areContentsTheSame(@NonNull InvoiceSummary oldItem, @NonNull InvoiceSummary newItem) {
+        public boolean areContentsTheSame(@NonNull InvoiceSummaryDto oldItem, @NonNull InvoiceSummaryDto newItem) {
             return oldItem.equals(newItem);
         }
     };
@@ -47,7 +47,7 @@ public class InvoiceListAdapter extends ListAdapter<InvoiceSummary, InvoiceListA
     @Override
     public void onBindViewHolder(@NonNull InvoiceViewHolder holder, int position) {
 
-        InvoiceSummary invoice = getItem(position);
+        InvoiceSummaryDto invoice = getItem(position);
 
         holder.tvTitle.setText(invoice.number + "  ·  " + invoice.clientCui);
         holder.tvSubtitle.setText(invoice.date + "  ·  " + invoice.total + " RON");
@@ -67,9 +67,9 @@ public class InvoiceListAdapter extends ListAdapter<InvoiceSummary, InvoiceListA
 
             int position = getBindingAdapterPosition();
             if(position != RecyclerView.NO_POSITION){
-                InvoiceSummary invoiceSummary = getItem(position);
+                InvoiceSummaryDto invoiceSummaryDto = getItem(position);
                 itemView.setOnLongClickListener(v -> {
-                    rowListener.onLongClick(invoiceSummary, position);
+                    rowListener.onLongClick(invoiceSummaryDto, position);
                     return true;
                 });
             }

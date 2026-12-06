@@ -12,6 +12,7 @@ import android.view.MenuItem;
 import android.view.View;
 import android.widget.PopupMenu;
 import android.widget.ProgressBar;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
@@ -33,7 +34,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.receipt_to_invoice.R;
 import com.example.receipt_to_invoice.data.api.ApiClient;
-import com.example.receipt_to_invoice.data.model.InvoiceSummary;
+import com.example.receipt_to_invoice.data.model.InvoiceSummaryDto;
 import com.example.receipt_to_invoice.data.model.LogoutRequestDTO;
 import com.example.receipt_to_invoice.ocr.OCR;
 import com.example.receipt_to_invoice.viewmodel.InvoiceViewModel;
@@ -56,6 +57,8 @@ public class MainActivity extends AppCompatActivity implements InvoiceListAdapte
     private InvoiceViewModel viewModel;
 
     private ProgressBar progressBar;
+
+    private TextView tv0Records;
 
     private final ExecutorService fileExecutor = Executors.newSingleThreadExecutor();
 
@@ -112,12 +115,19 @@ public class MainActivity extends AppCompatActivity implements InvoiceListAdapte
         rvInvoices.setLayoutManager(new LinearLayoutManager(this));
         rvInvoices.setAdapter(adapter);
 
+        tv0Records = findViewById(R.id.tv0Records);
+
         progressBar = findViewById(R.id.progressBar);
 
-        viewModel.getInvoices().observe(this, new Observer<List<InvoiceSummary>>() {
+        viewModel.getInvoices().observe(this, new Observer<List<InvoiceSummaryDto>>() {
             @Override
-            public void onChanged(List<InvoiceSummary> invoiceSummaries) {
+            public void onChanged(List<InvoiceSummaryDto> invoiceSummaries) {
                 adapter.submitList(invoiceSummaries);
+                if(invoiceSummaries == null || invoiceSummaries.isEmpty()){
+                    tv0Records.setVisibility(View.VISIBLE);
+                }else{
+                    tv0Records.setVisibility(View.GONE);
+                }
             }
         });
 
@@ -249,13 +259,13 @@ public class MainActivity extends AppCompatActivity implements InvoiceListAdapte
     }
 
     @Override
-    public void onLongClick(InvoiceSummary invoiceSummary, int position) {
+    public void onLongClick(InvoiceSummaryDto invoiceSummaryDto, int position) {
 
         AlertDialog.Builder builder = new AlertDialog.Builder(this).setTitle("Sterge").setMessage("Ești sigur că vrei să ștergi această factură?");
         builder.setPositiveButton("Yes", new DialogInterface.OnClickListener() {
             @Override
             public void onClick(DialogInterface dialog, int which) {
-                viewModel.deleteInvoice(invoiceSummary.id);
+                viewModel.deleteInvoice(invoiceSummaryDto.id);
             }
         });
 

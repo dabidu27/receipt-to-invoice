@@ -3,7 +3,7 @@ package com.example.receipt_to_invoice;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import com.example.receipt_to_invoice.data.model.InvoiceSummary;
+import com.example.receipt_to_invoice.data.model.InvoiceSummaryDto;
 import com.example.receipt_to_invoice.ui.InvoiceListAdapter;
 
 import org.junit.Test;
@@ -12,8 +12,8 @@ public class InvoiceDiffCallbackTest {
 
     @Test
     public void areItemsTheSame_withSameIdDifferentInstances_returnsTrue() {
-        InvoiceSummary item1 = new InvoiceSummary(1, "INV-001", "Client A", "100.00", "2026-11-01");
-        InvoiceSummary item2 = new InvoiceSummary(1, "INV-001-Updated", "Client A", "150.00", "2026-11-02");
+        InvoiceSummaryDto item1 = new InvoiceSummaryDto(1, "INV-001", "Client A", "100.00", "2026-11-01");
+        InvoiceSummaryDto item2 = new InvoiceSummaryDto(1, "INV-001-Updated", "Client A", "150.00", "2026-11-02");
 
         assertTrue("Distinct instances sharing the same id must be recognized as the same item",
                 InvoiceListAdapter.DIFF_CALLBACK.areItemsTheSame(item1, item2));
@@ -21,8 +21,8 @@ public class InvoiceDiffCallbackTest {
 
     @Test
     public void areItemsTheSame_withDifferentId_returnsFalse() {
-        InvoiceSummary item1 = new InvoiceSummary(1, "INV-001", "Client A", "100.00", "2026-11-01");
-        InvoiceSummary item2 = new InvoiceSummary(2, "INV-001", "Client A", "100.00", "2026-11-01");
+        InvoiceSummaryDto item1 = new InvoiceSummaryDto(1, "INV-001", "Client A", "100.00", "2026-11-01");
+        InvoiceSummaryDto item2 = new InvoiceSummaryDto(2, "INV-001", "Client A", "100.00", "2026-11-01");
 
         assertFalse("Items with different ids must not be recognized as the same item",
                 InvoiceListAdapter.DIFF_CALLBACK.areItemsTheSame(item1, item2));
@@ -30,8 +30,8 @@ public class InvoiceDiffCallbackTest {
 
     @Test
     public void areContentsTheSame_withIdenticalContents_returnsTrue() {
-        InvoiceSummary item1 = new InvoiceSummary(1, "INV-001", "Client A", "100.00", "2026-11-01");
-        InvoiceSummary item2 = new InvoiceSummary(1, "INV-001", "Client A", "100.00", "2026-11-01");
+        InvoiceSummaryDto item1 = new InvoiceSummaryDto(1, "INV-001", "Client A", "100.00", "2026-11-01");
+        InvoiceSummaryDto item2 = new InvoiceSummaryDto(1, "INV-001", "Client A", "100.00", "2026-11-01");
 
         assertTrue("Items with identical fields must have the same contents",
                 InvoiceListAdapter.DIFF_CALLBACK.areContentsTheSame(item1, item2));
@@ -39,8 +39,8 @@ public class InvoiceDiffCallbackTest {
 
     @Test
     public void areContentsTheSame_withDifferentContents_returnsFalse() {
-        InvoiceSummary item1 = new InvoiceSummary(1, "INV-001", "Client A", "100.00", "2026-11-01");
-        InvoiceSummary item2 = new InvoiceSummary(1, "INV-001", "Client B", "100.00", "2026-11-01");
+        InvoiceSummaryDto item1 = new InvoiceSummaryDto(1, "INV-001", "Client A", "100.00", "2026-11-01");
+        InvoiceSummaryDto item2 = new InvoiceSummaryDto(1, "INV-001", "Client B", "100.00", "2026-11-01");
 
         assertFalse("Items with different fields must not have the same contents",
                 InvoiceListAdapter.DIFF_CALLBACK.areContentsTheSame(item1, item2));
@@ -48,9 +48,9 @@ public class InvoiceDiffCallbackTest {
 
     @Test
     public void areContentsTheSame_withNullFields_doesNotCrash() {
-        InvoiceSummary item1 = new InvoiceSummary(1, null, null, null, null);
-        InvoiceSummary item2 = new InvoiceSummary(1, null, null, null, null);
-        InvoiceSummary item3 = new InvoiceSummary(1, "INV-001", null, "100.00", null);
+        InvoiceSummaryDto item1 = new InvoiceSummaryDto(1, null, null, null, null);
+        InvoiceSummaryDto item2 = new InvoiceSummaryDto(1, null, null, null, null);
+        InvoiceSummaryDto item3 = new InvoiceSummaryDto(1, "INV-001", null, "100.00", null);
 
         assertTrue("Null-matching fields must not crash and should return true",
                 InvoiceListAdapter.DIFF_CALLBACK.areContentsTheSame(item1, item2));
