@@ -7,6 +7,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import tools.jackson.databind.JsonNode;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -25,7 +26,7 @@ public class Summary {
     private String series;
     private Integer number;
     private String status;
-    private Float total;
+    private BigDecimal total;
     @Column(name = "idempotency_key", unique = true)
     private UUID idempotencyKey;
     private String clientCui;
@@ -43,7 +44,7 @@ public class Summary {
     public Summary() {
     }
 
-    public Summary(Long id, Firm firm, String series, Integer number, Float total, String status, UUID idempotencyKey, String clientCui, JsonNode clientData, JsonNode receiptData, String issuedBy, String pdfPath) {
+    public Summary(Long id, Firm firm, String series, Integer number, BigDecimal total, String status, UUID idempotencyKey, String clientCui, JsonNode clientData, JsonNode receiptData, String issuedBy, String pdfPath) {
         this.id = id;
         this.firm = firm;
         this.series = series;
@@ -106,7 +107,7 @@ public class Summary {
         return createdAt;
     }
 
-    public Float getTotal() {
+    public BigDecimal getTotal() {
         return total;
     }
 }

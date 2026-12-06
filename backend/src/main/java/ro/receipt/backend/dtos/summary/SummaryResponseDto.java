@@ -3,11 +3,12 @@ package ro.receipt.backend.dtos.summary;
 import ro.receipt.backend.entity.Summary;
 import tools.jackson.databind.JsonNode;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 
 public record SummaryResponseDto(Long id,
                                  Integer number,
-                                 Float total,
+                                 BigDecimal total,
                                  String clientCui,
                                  Instant createdAt) {
 

@@ -10,5 +10,5 @@ import java.util.Optional;
 public interface SummaryRepository extends JpaRepository<Summary, Long> {
 
     List<Summary> findAllByFirmIdOrderByCreatedAtDesc(Long firmId);
-
+    Optional<Summary> findByIdAndFirmId(Long id, Long firmId);
 }

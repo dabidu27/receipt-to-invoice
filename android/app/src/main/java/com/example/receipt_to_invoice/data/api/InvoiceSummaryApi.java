@@ -24,7 +24,7 @@ public interface InvoiceSummaryApi {
     @POST("invoice_summary")
     Call<InvoiceSummaryDto> postInvoiceSummary(@Body InvoiceSummaryDto invoiceSummaryDto);
 
-    @DELETE("invoice_summary/{id}")
+    @DELETE("api/summary/delete/{id}")
     Call<Void> deleteInvoiceSummary(@Path("id") long id);
 
     @POST("/api/auth/register")
