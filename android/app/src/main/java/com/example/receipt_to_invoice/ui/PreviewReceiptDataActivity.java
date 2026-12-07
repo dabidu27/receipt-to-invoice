@@ -127,20 +127,22 @@ public class PreviewReceiptDataActivity extends AppCompatActivity {
         Intent intent = getIntent();
         ReceiptData receiptData = (ReceiptData) intent.getSerializableExtra(DATA_EXTRA);
 
-        invoiceViewModel.getCanAdvance().observe(this, new Observer<InvoiceSummaryDto>() {
-            @Override
-            public void onChanged(InvoiceSummaryDto invoiceSummaryDto) {
-                if(invoiceSummaryDto != null && pendingReceiptData != null){
-                    // Go to the invoice preview
-                    Intent pdfPreview = new Intent(PreviewReceiptDataActivity.this, PdfPreviewActivity.class);
-                    pdfPreview.putExtra(DATA_EXTRA, pendingReceiptData);
-                    startActivity(pdfPreview);
+        //Commented until add invoice summary endpoint is added to the backend
 
-                    //Make the LiveData inside the viewmodel null, so at the next invoice creation it can move again from null to an InvoiceSummary object and this piece of code is triggered
-                    invoiceViewModel.clearSavedSummary();
-                }
-            }
-        });
+//        invoiceViewModel.getCanAdvance().observe(this, new Observer<InvoiceSummaryDto>() {
+//            @Override
+//            public void onChanged(InvoiceSummaryDto invoiceSummaryDto) {
+//                if(invoiceSummaryDto != null && pendingReceiptData != null){
+//                    // Go to the invoice preview
+//                    Intent pdfPreview = new Intent(PreviewReceiptDataActivity.this, PdfPreviewActivity.class);
+//                    pdfPreview.putExtra(DATA_EXTRA, pendingReceiptData);
+//                    startActivity(pdfPreview);
+//
+//                    //Make the LiveData inside the viewmodel null, so at the next invoice creation it can move again from null to an InvoiceSummary object and this piece of code is triggered
+//                    invoiceViewModel.clearSavedSummary();
+//                }
+//            }
+//        });
 
 
         String rawDate = null;
@@ -256,9 +258,9 @@ public class PreviewReceiptDataActivity extends AppCompatActivity {
             );
             pendingReceiptData = updatedReceiptData;
 
-            long id = System.currentTimeMillis();
-            InvoiceSummaryDto newInvoice = new InvoiceSummaryDto(id, "INV-NEW", etClientCui.getText().toString(), etTotal.getText().toString(), formattedDate);
-            invoiceViewModel.addInvoice(newInvoice);
+            Intent pdfPreview = new Intent(PreviewReceiptDataActivity.this, PdfPreviewActivity.class);
+            pdfPreview.putExtra(DATA_EXTRA, pendingReceiptData);
+            startActivity(pdfPreview);
 
         });
     }

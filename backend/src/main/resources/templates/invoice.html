@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <title th:text="${v.title()}">Invoice</title>
+    <style>
+        @page { size: A4; margin: 14mm; }
+        body { font-family: 'NotoSans', sans-serif; font-size: 9pt; }
+        table { border-collapse: collapse; width: 100%; }
+        .parties td { width: 50%; vertical-align: top; padding: 0 8px 8px 0; }
+        .title { text-align: center; font-size: 15pt; font-weight: bold; margin: 10px 0 4px 0; }
+        .meta { text-align: center; margin-bottom: 8px; }
+        .items th, .items td { border: 1px solid #000; padding: 3px 4px; }
+        .items th { font-size: 8pt; text-align: center; }
+        .r { text-align: right; }
+        .c { text-align: center; }
+        .totals { margin-top: 6px; }
+        .totals td { padding: 3px 4px; }
+        .banner { border: 2px solid #c00; color: #c00; text-align: center; font-weight: bold; padding: 4px; margin-bottom: 8px; }
+    </style>
+</head>
+<body>
+
+<div class="banner" th:if="${v.preview()}">PREVIEW - not an issued invoice</div>
+
+<table class="parties">
+    <tr>
+        <td>
+            <b>Furnizor:</b> <span th:text="${v.seller().name}">Seller</span><br/>
+            C.I.F.: <span th:text="${v.seller().cui}">RO1</span><br/>
+            Nr. ord. reg. com.: <span th:text="${v.seller().regNumber}">J00</span><br/>
+            Sediul: <span th:text="${v.seller().address}">Address</span><br/>
+            <span th:if="${v.seller().iban != null}">Cont: <span th:text="${v.seller().iban}">RO00</span></span>
+        </td>
+        <td>
+            <b>Cumparator:</b> <span th:text="${v.buyer().name()}">Buyer</span><br/>
+            C.I.F.: <span th:text="${v.buyer().cui()}">RO2</span><br/>
+            Nr. ord. reg. com.: <span th:text="${v.buyer().regNumber()}">J00</span><br/>
+            Sediul: <span th:text="${v.buyer().address()}">Address</span>
+        </td>
+    </tr>
+</table>
+
+<div class="title" th:text="${v.title()}">FACTURA</div>
+<div class="meta">
+    Seria: <b th:text="${v.series()}">OIL</b> &#160;
+    Nr.: <b th:text="${v.number()}">0001051</b> &#160;
+    Data (zi / luna / an): <b th:text="${v.date()}">04 - 11 - 2026</b>
+</div>
+
+<p><b>Cota TVA: <span th:text="${v.rateLabel()}">21</span></b></p>
+
+<table class="items">
+    <thead>
+    <tr>
+        <th>Nr.<br/>crt.</th>
+        <th>Denumirea produselor sau a serviciilor</th>
+        <th>U.M.</th>
+        <th>Cant.</th>
+        <th>Pret unitar<br/>(fara T.V.A.)<br/>-RON-</th>
+        <th>Valoarea<br/>-RON-</th>
+        <th>Valoarea T.V.A.<br/>-RON-</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="r : ${v.rows()}">
+        <td class="c" th:text="${r.index()} + '.'">1.</td>
+        <td th:text="${r.name()}">Item</td>
+        <td class="c" th:text="${r.unit()}">L</td>
+        <td class="r" th:text="${r.quantity()}">1</td>
+        <td class="r" th:text="${r.netUnitPrice()}">0.0000</td>
+        <td class="r" th:text="${r.netValue()}">0.00</td>
+        <td class="r" th:text="${r.vat()}">0.00</td>
+    </tr>
+    </tbody>
+</table>
+
+<table class="totals">
+    <tr>
+        <td class="r"><b>TOTAL</b></td>
+        <td class="r" style="width: 90px;" th:text="${v.netTotal()}">0.00</td>
+        <td class="r" style="width: 90px;" th:text="${v.vatTotal()}">0.00</td>
+    </tr>
+    <tr>
+        <td class="r"><b>TOTAL GENERAL</b></td>
+        <td class="r" colspan="2"><b><span th:text="${v.grossTotal()}">0.00</span> RON</b></td>
+    </tr>
+</table>
+
+<table class="totals" th:if="${#lists.size(v.rates()) > 1}">
+    <tr th:each="t : ${v.rates()}">
+        <td>TVA <span th:text="${t.rate()}">21</span>%:</td>
+        <td class="r" th:text="${t.net()}">0.00</td>
+        <td class="r" th:text="${t.vat()}">0.00</td>
+    </tr>
+</table>
+
+<p th:if="${v.issuedBy() != null and !v.issuedBy().isBlank()}">
+    Intocmit de: <span th:text="${v.issuedBy()}">Name</span>
+</p>
+
+</body>
+</html>

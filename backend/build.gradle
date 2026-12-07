@@ -37,6 +37,9 @@ dependencies {
 	implementation project(':parser')
 	implementation 'org.springframework.security:spring-security-oauth2-resource-server'
 	implementation 'org.springframework.security:spring-security-oauth2-jose'
+	implementation 'org.springframework.boot:spring-boot-starter-thymeleaf' //fills the HTML template
+	//HTML+CSS to PDF; check the project's README for the current group id and version
+	implementation 'io.github.openhtmltopdf:openhtmltopdf-pdfbox:1.1.127'
 }
 
 tasks.named('test') {

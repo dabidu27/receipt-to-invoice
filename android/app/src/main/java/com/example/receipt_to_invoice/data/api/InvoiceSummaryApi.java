@@ -4,28 +4,38 @@ import com.example.receipt_to_invoice.data.model.InvoiceSummaryDto;
 import com.example.receipt_to_invoice.data.model.LoginRequestDTO;
 import com.example.receipt_to_invoice.data.model.LoginResponseDTO;
 import com.example.receipt_to_invoice.data.model.LogoutRequestDTO;
+import com.example.receipt_to_invoice.data.model.ReceiptDataDto;
 import com.example.receipt_to_invoice.data.model.RegisterRequestDTO;
 import com.example.receipt_to_invoice.data.model.RegisterResponseDTO;
 
 import java.util.List;
 
+import okhttp3.ResponseBody;
 import retrofit2.Call;
 import retrofit2.http.Body;
 import retrofit2.http.DELETE;
 import retrofit2.http.GET;
+import retrofit2.http.Header;
+import retrofit2.http.Headers;
 import retrofit2.http.POST;
 import retrofit2.http.Path;
+import retrofit2.http.Streaming;
 
 public interface InvoiceSummaryApi {
 
     @GET("/api/summary")
     Call<List<InvoiceSummaryDto>> getInvoicesSummaries();
 
+    @DELETE("api/summary/delete/{id}")
+    Call<Void> deleteInvoiceSummary(@Path("id") long id);
+
     @POST("invoice_summary")
     Call<InvoiceSummaryDto> postInvoiceSummary(@Body InvoiceSummaryDto invoiceSummaryDto);
 
-    @DELETE("api/summary/delete/{id}")
-    Call<Void> deleteInvoiceSummary(@Path("id") long id);
+    @POST("/api/invoice/preview")
+    @Headers({"Content-Type: application/json", "Accept: application/pdf"})
+    @Streaming //use @Streaming + ResponseBody to get the byte array from the call, Retrofit does not support Call<byte[]>
+    Call<ResponseBody> postPreview(@Body ReceiptDataDto receiptDataDto);
 
     @POST("/api/auth/register")
     Call<RegisterResponseDTO> register(@Body RegisterRequestDTO registerRequest);

@@ -42,6 +42,8 @@ public final class InvoiceCalculator {
         /** VAT amount for this line, 2 decimal places. */
         public final String lineVat;
 
+
+
         public LineResult(String netUnitPrice, String netLineValue, String lineVat) {
             this.netUnitPrice = netUnitPrice;
             this.netLineValue = netLineValue;

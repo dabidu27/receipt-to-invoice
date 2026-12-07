@@ -23,8 +23,13 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.lifecycle.Observer;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.example.receipt_to_invoice.R;
+import com.example.receipt_to_invoice.data.model.ReceiptDataDto;
+import com.example.receipt_to_invoice.viewmodel.PreviewViewModel;
+import com.google.android.material.snackbar.Snackbar;
 import com.google.mlkit.vision.common.InputImage;
 
 import java.io.BufferedInputStream;
@@ -39,6 +44,8 @@ import java.io.OutputStream;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import ro.receipt.parser.ReceiptData;
+
 public class PdfPreviewActivity extends AppCompatActivity {
 
     private static final String TAG = PdfPreviewActivity.class.getSimpleName();
@@ -48,7 +55,11 @@ public class PdfPreviewActivity extends AppCompatActivity {
 
     private Button saveButton;
 
+    PreviewViewModel viewModel;
+
     private File pdfFile;
+
+    private Snackbar errorSnackbar;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -68,42 +79,116 @@ public class PdfPreviewActivity extends AppCompatActivity {
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         }
 
-        //Files under the assets folder aren't stored as regular files, they are compressed and bundled inside the .apk
-        //FileRenderer, used to render PDFs, needs a real, regular file
-        //So, we take the file out of assets and write it to the cache - then we can take the regular file from the cache and PdfRenderer can use it
-        executor.execute(() -> {
+        viewModel = new ViewModelProvider(this).get(PreviewViewModel.class);
+        ReceiptData receiptData = (ReceiptData)getIntent().getSerializableExtra(PreviewReceiptDataActivity.DATA_EXTRA);
+        ReceiptDataDto receiptDataDto = ReceiptDataDto.from(receiptData);
 
-            File file = copyToCache(getString(R.string.sample_invoice_file_name));
-            pdfFile = file;
-            try(ParcelFileDescriptor parcelFileDescriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
-                PdfRenderer pdf = new PdfRenderer(parcelFileDescriptor);
-                PdfRenderer.Page firstPage = pdf.openPage(0)){
+        viewModel.getIsLoading().observe(this, new Observer<Boolean>() {
+            @Override
+            public void onChanged(Boolean aBoolean) {
+                saveButton.setEnabled(!aBoolean);
+            }
+        });
 
-                //ImageView uses a Bitmap, so we convert PdfRenderer.page to a Bitmap, with the render method, into an empty bitmap
+        viewModel.getErrorMessage().observe(this, new Observer<String>() {
+            @Override
+            public void onChanged(String s) {
+                if(s != null && !s.isEmpty()){
+                    if(errorSnackbar != null)
+                        errorSnackbar.dismiss();
+                    errorSnackbar = Snackbar.make(findViewById(R.id.main), s, Snackbar.LENGTH_INDEFINITE)
+                            .setAnchorView(saveButton)
+                            .setAction("Incearca din nou", v -> {
+                                viewModel.getPreview(receiptDataDto);
+                            });
+                    errorSnackbar.show();
+                }
+            }
+        });
 
-                //Empty bitmap
-                int width = 1200;                                     //fixed width keeps memory bounded
-                int height = width * firstPage.getHeight() / firstPage.getWidth();  //keep the page proportions
-                Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-                bitmap.eraseColor(Color.WHITE); //PDFs render onto transparent
-                //Render the first page onto this bitmap
-                firstPage.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+        viewModel.getCanRender().observe(this, new Observer<Boolean>() {//When the PDF was succesfully downloaded, we render it
+            @Override
+            public void onChanged(Boolean aBoolean) {
+                if (!Boolean.TRUE.equals(aBoolean)) return;
+                //FileRenderer, used to render PDFs, needs a real, regular file
+                //So, we take the file out of assets and write it to the cache - then we can take the regular file from the cache and PdfRenderer can use it
+                executor.execute(() -> {
 
-                //Now, the bitmap has the content we want, so we display it inside the image view
-                mainHandler.post(() -> {
-                    if (isFinishing() || isDestroyed()) return;
-                    ImageView pageView = findViewById(R.id.pageView);
-                    pageView.setImageBitmap(bitmap);
-                });
+                    pdfFile = viewModel.getPdf().getValue();
+                    if (pdfFile == null) return;
+                    try(ParcelFileDescriptor parcelFileDescriptor = ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY);
+                        PdfRenderer pdf = new PdfRenderer(parcelFileDescriptor);
+                        PdfRenderer.Page firstPage = pdf.openPage(0)){
 
-            }catch (IOException e){
-                mainHandler.post(() -> {
-                    if (isFinishing() || isDestroyed()) return;
-                    Toast.makeText(PdfPreviewActivity.this, getString(R.string.failed_to_render_pdf, e.getMessage()), Toast.LENGTH_SHORT).show();
+                        //ImageView uses a Bitmap, so we convert PdfRenderer.page to a Bitmap, with the render method, in to an empty bitmap
+
+                        //Empty bitmap
+                        int width = 1200;                                     //fixed width keeps memory bounded
+                        int height = width * firstPage.getHeight() / firstPage.getWidth();  //keep the page proportions
+                        Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+                        bitmap.eraseColor(Color.WHITE); //PDFs render onto transparent
+                        //Render the first page onto this bitmap
+                        firstPage.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+
+                        //Now, the bitmap has the content we want, so we display it inside the image view
+                        mainHandler.post(() -> {
+                            if (isFinishing() || isDestroyed()) return;
+                            ImageView pageView = findViewById(R.id.pageView);
+                            pageView.setImageBitmap(bitmap);
+                            viewModel.clearCanRender();
+                        });
+
+                    }catch (IOException e){
+                        mainHandler.post(() -> {
+                            //if (isFinishing() || isDestroyed()) return;
+                            //Toast.makeText(PdfPreviewActivity.this, getString(R.string.failed_to_render_pdf, e.getMessage()), Toast.LENGTH_SHORT).show();
+                            viewModel.clearCanRender();
+                        });
+                    }
+
                 });
             }
-
         });
+
+        viewModel.getPreview(receiptDataDto); //make the request for the preview
+
+
+//        //Files under the assets folder aren't stored as regular files, they are compressed and bundled inside the .apk
+//        //FileRenderer, used to render PDFs, needs a real, regular file
+//        //So, we take the file out of assets and write it to the cache - then we can take the regular file from the cache and PdfRenderer can use it
+//        executor.execute(() -> {
+//
+//            File file = copyToCache(getString(R.string.sample_invoice_file_name));
+//            pdfFile = file;
+//            try(ParcelFileDescriptor parcelFileDescriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
+//                PdfRenderer pdf = new PdfRenderer(parcelFileDescriptor);
+//                PdfRenderer.Page firstPage = pdf.openPage(0)){
+//
+//                //ImageView uses a Bitmap, so we convert PdfRenderer.page to a Bitmap, with the render method, into an empty bitmap
+//
+//                //Empty bitmap
+//                int width = 1200;                                     //fixed width keeps memory bounded
+//                int height = width * firstPage.getHeight() / firstPage.getWidth();  //keep the page proportions
+//                Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+//                bitmap.eraseColor(Color.WHITE); //PDFs render onto transparent
+//                //Render the first page onto this bitmap
+//                firstPage.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+//
+//                //Now, the bitmap has the content we want, so we display it inside the image view
+//                mainHandler.post(() -> {
+//                    if (isFinishing() || isDestroyed()) return;
+//                    ImageView pageView = findViewById(R.id.pageView);
+//                    pageView.setImageBitmap(bitmap);
+//                });
+//
+//            }catch (IOException e){
+//                mainHandler.post(() -> {
+//                    if (isFinishing() || isDestroyed()) return;
+//                    Toast.makeText(PdfPreviewActivity.this, getString(R.string.failed_to_render_pdf, e.getMessage()), Toast.LENGTH_SHORT).show();
+//                });
+//            }
+//
+//        });
 
         saveButton.setOnClickListener(v -> {
 

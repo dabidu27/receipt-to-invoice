@@ -1,6 +1,7 @@
 package ro.receipt.parser;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 
 /**
  * One VAT-bracket row from the receipt's VAT summary table.
@@ -37,4 +38,5 @@ public final class VatRow implements Serializable {
         return "VatRow{letter='" + letter + "', rate=" + ratePercent
                 + "%, vat=" + vatAmount + ", gross=" + grossAmount + "}";
     }
+
 }

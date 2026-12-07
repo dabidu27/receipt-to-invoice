@@ -39,7 +39,7 @@ public class InvoiceRepository {
         // initialList.add(new InvoiceSummary(3, "INV-0003", "Client Gamma SRL", "89.90", "2026-11-06"));
     }
 
-    public static InvoiceRepository getInstance(){
+    public static synchronized InvoiceRepository getInstance(){
         if(instance == null)
             instance = new InvoiceRepository();
         return instance;
