@@ -61,6 +61,8 @@ public class PdfPreviewActivity extends AppCompatActivity {
 
     private Snackbar errorSnackbar;
 
+    private ReceiptDataDto receiptDataDto;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -81,7 +83,7 @@ public class PdfPreviewActivity extends AppCompatActivity {
 
         viewModel = new ViewModelProvider(this).get(PreviewViewModel.class);
         ReceiptData receiptData = (ReceiptData)getIntent().getSerializableExtra(PreviewReceiptDataActivity.DATA_EXTRA);
-        ReceiptDataDto receiptDataDto = ReceiptDataDto.from(receiptData);
+        this.receiptDataDto = ReceiptDataDto.from(receiptData);
 
         viewModel.getIsLoading().observe(this, new Observer<Boolean>() {
             @Override
