@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"/>
+  <title th:text="${v.title()}">Invoice</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 8mm 10mm 8mm 10mm;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Noto Sans', Arial, sans-serif;
+      font-size: 9pt;
+      color: #000000;
+      margin: 0;
+      padding: 0;
+      line-height: 1.38;
+    }
+
+    /* Top Supplier and Buyer Header */
+    .parties-table {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+    }
+
+    .parties-table td {
+      vertical-align: top;
+      padding: 0;
+      font-size: 9.2pt;
+      line-height: 1.42;
+    }
+
+    .party-left {
+      width: 60%;
+      padding-right: 10mm;
+    }
+
+    .party-right {
+      width: 40%;
+    }
+
+    /* Document Title and Series/Number/Date */
+    .doc-title {
+      font-family: 'Times New Roman', Times, serif;
+      font-size: 13.5pt;
+      font-weight: bold;
+      text-align: center;
+      letter-spacing: 0.3px;
+      margin: 5mm 0 2mm 0;
+      text-transform: uppercase;
+    }
+
+    .meta-table {
+      width: 68mm;
+      margin: 0 auto 4mm auto;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    .meta-table td {
+      padding: 1px 0;
+      font-size: 9.2pt;
+    }
+
+    .meta-label {
+      width: 40mm;
+      text-align: left;
+      font-weight: normal;
+    }
+
+    .meta-value {
+      width: 28mm;
+      text-align: right;
+      font-weight: bold;
+    }
+
+    .vat-rate-line {
+      font-size: 9.2pt;
+      font-weight: bold;
+      margin-bottom: 1.5mm;
+    }
+
+    /* Main Invoice Grid */
+    .invoice-grid {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+      border: 1px solid #000000;
+    }
+
+    .invoice-grid th,
+    .invoice-grid td {
+      border-left: 1px solid #000000;
+      border-right: 1px solid #000000;
+      padding: 2px 4px;
+      font-size: 8.5pt;
+    }
+
+    .invoice-grid thead th {
+      border-top: 1px solid #000000;
+      border-bottom: 1px solid #000000;
+      font-weight: bold;
+      text-align: center;
+      vertical-align: top;
+      padding-top: 3px;
+      padding-bottom: 3px;
+      line-height: 1.3;
+    }
+
+    .col-index-row td {
+      border-top: 1px solid #000000;
+      border-bottom: 1px solid #000000;
+      text-align: center;
+      font-size: 8pt;
+      padding: 1px 0;
+    }
+
+    .item-row td {
+      border-bottom: 1px solid #000000;
+      vertical-align: middle;
+      padding: 3px 4px;
+      font-size: 8.8pt;
+    }
+
+    /* Empty Body Area with Continuous Vertical Lines + Bottom Disclaimer */
+    .body-spacer-row td {
+      height: 138mm;
+      vertical-align: bottom;
+      padding: 4px 5px;
+    }
+
+    .legal-note {
+      font-size: 7pt;
+      line-height: 1.28;
+      color: #000000;
+    }
+
+    .payment-method {
+      font-size: 7pt;
+      margin-top: 2.5mm;
+    }
+
+    /* Totals and Signatures Grid */
+    .footer-grid {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+      border-left: 1px solid #000000;
+      border-right: 1px solid #000000;
+      border-bottom: 1px solid #000000;
+    }
+
+    .footer-grid td {
+      border-left: 1px solid #000000;
+      border-right: 1px solid #000000;
+      vertical-align: top;
+      font-size: 8.2pt;
+      padding: 3px 4px;
+    }
+
+    .footer-top-border {
+      border-top: 1px solid #000000;
+    }
+
+    .total-label-cell {
+      text-align: right;
+      vertical-align: middle !important;
+      font-size: 9.2pt;
+      padding-right: 5px !important;
+    }
+
+    .total-value-cell {
+      text-align: center;
+      vertical-align: middle !important;
+      font-size: 9.2pt;
+    }
+
+    .grand-total-cell {
+      border-top: 1px solid #000000;
+      text-align: center;
+      vertical-align: middle !important;
+      font-size: 9.5pt;
+      font-weight: bold;
+      padding: 4px !important;
+    }
+
+    .bottom-bar {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+      margin-top: 1.5mm;
+    }
+
+    .bottom-bar td {
+      font-size: 7.8pt;
+      padding: 0 2px;
+    }
+
+    .text-left { text-align: left; }
+    .text-center { text-align: center; }
+    .text-right { text-align: right; }
+    .bold { font-weight: bold; }
+
+    .banner {
+      border: 2px solid #c00;
+      color: #c00;
+      text-align: center;
+      font-weight: bold;
+      padding: 4px;
+      margin-bottom: 6px;
+    }
+
+    .rates-breakdown {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 2mm;
+      font-size: 7.8pt;
+    }
+
+    .rates-breakdown td {
+      padding: 1px 4px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="banner" th:if="${v.preview()}">PREVIEW - not an issued invoice</div>
+
+<!-- 1. SUPPLIER & CLIENT HEADER -->
+<table class="parties-table">
+  <tr>
+    <td class="party-left">
+      <div>Furnizor : <span th:text="${v.seller().name}">SC INTEROIL SRL</span></div>
+      <div>C.I.F. : <span th:text="${v.seller().cui}">RO11997009</span></div>
+      <div>Nr ord reg com : <span th:text="${v.seller().regNumber}">J17/504/1999</span></div>
+      <div>Sediul : <span th:text="${v.seller().address}">Str.Nicolae Mantu nr. 30</span></div>
+      <div>Judet : -</div>
+      <div th:if="${v.seller().iban != null}">Cont : <span th:text="${v.seller().iban}">RO41 RNCB 0141 0328 4583 0001</span></div>
+      <div>Banca : -</div>
+      <div>Capital Social : -</div>
+      <div>Tel : -</div>
+      <div>Fax : -</div>
+      <div>Livrare din : -</div>
+    </td>
+
+    <td class="party-right">
+      <div>Cumparator : <span th:text="${v.buyer().name()}">GEORGIANA &amp; FLORIN SRL</span></div>
+      <div>C.I.F. : <span th:text="${v.buyer().cui()}">RO 34265371</span></div>
+      <div>Nr ord reg com : <span th:text="${v.buyer().regNumber()}">J2015000242325</span></div>
+      <div>Sediul : <span th:text="${v.buyer().address()}">SAT JINA COM. JINA, , NR. 384</span></div>
+      <div>Judet : -</div>
+      <div>Cont : -</div>
+      <div>Banca : -</div>
+    </td>
+  </tr>
+</table>
+
+<!-- 2. DOCUMENT TITLE & METADATA -->
+<div class="doc-title" th:text="${v.title() != null ? v.title() : 'NOTA DE INFORMARE'}">
+  NOTA DE INFORMARE
+</div>
+
+<table class="meta-table">
+  <tr>
+    <td class="meta-label">SERIA :</td>
+    <td class="meta-value" th:text="${v.series()}">OIL</td>
+  </tr>
+  <tr>
+    <td class="meta-label">NR. :</td>
+    <td class="meta-value" th:text="${v.number()}">0001051</td>
+  </tr>
+  <tr>
+    <td class="meta-label">DATA (zi/luna/an) :</td>
+    <td class="meta-value" th:text="${v.date()}">04 - 11 - 2026</td>
+  </tr>
+</table>
+
+<div class="vat-rate-line">
+  Cota TVA : <span th:text="${v.rateLabel()}">21</span>
+</div>
+
+<!-- 3. LINE ITEMS TABLE (Exact Column Proportions Matching Reference) -->
+<table class="invoice-grid">
+  <colgroup>
+    <col style="width: 4.5%;"/>  <!-- 0: Nr. crt. -->
+    <col style="width: 39.5%;"/> <!-- 1: Denumirea produselor -->
+    <col style="width: 6.5%;"/>  <!-- 2: U.M. -->
+    <col style="width: 7.5%;"/>  <!-- 3: Cant -->
+    <col style="width: 14.5%;"/> <!-- 4: Pret unitar -->
+    <col style="width: 14.0%;"/> <!-- 5: Valoare -->
+    <col style="width: 13.5%;"/> <!-- 6: Valoarea T.V.A. -->
+  </colgroup>
+
+  <thead>
+  <tr>
+    <th>Nr.<br/>crt.</th>
+    <th>Denumirea produselor sau a serviciilor</th>
+    <th>U.M.</th>
+    <th>Cant</th>
+    <th>Pret unitar<br/>(fara T.V.A.)<br/>-RON-</th>
+    <th>Valoare<br/><br/>-RON-</th>
+    <th>Valoarea T.V.A.<br/><br/>-RON-</th>
+  </tr>
+  <tr class="col-index-row">
+    <td>0</td>
+    <td>1</td>
+    <td>2</td>
+    <td>3</td>
+    <td>4</td>
+    <td>5</td>
+    <td>6</td>
+  </tr>
+  </thead>
+
+  <tbody>
+  <!-- Dynamic Line Items -->
+  <tr class="item-row" th:each="r : ${v.rows()}">
+    <td class="text-center" th:text="${r.index() + '.'}">1.</td>
+    <td class="text-left" th:text="${r.name()}">MOTORINA STANDARD</td>
+    <td class="text-center" th:text="${r.unit()}">L</td>
+    <td class="text-center" th:text="${r.quantity()}">54.97</td>
+    <td class="text-center" th:text="${r.netUnitPrice()}">9.0248</td>
+    <td class="text-center" th:text="${r.netValue()}">496.09</td>
+    <td class="text-center" th:text="${r.vat()}">104.18</td>
+  </tr>
+
+  <!-- Full-Height Empty Body Area with Continuous Vertical Borders -->
+  <tr class="body-spacer-row">
+    <td></td>
+    <td>
+      <div class="legal-note">
+        Prezenta nota de informare NU reprezinta o factura fiscala<br/>
+        Factura generata in baza bonului fiscal va fi transmisa catre destinatar prin<br/>
+        sistemulRO e-Factura, conform OUG 120/2021 in vigoare.<br/>
+        Factura va fi dispoibila in SPV dupa aplicarea sigiliului MF
+      </div>
+      <div class="payment-method">
+        ACHITAT BF.
+      </div>
+    </td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td></td>
+  </tr>
+  </tbody>
+</table>
+
+<!-- 4. SIGNATURES & TOTALS BLOCK -->
+<table class="footer-grid">
+  <colgroup>
+    <col style="width: 14.2%;"/> <!-- Semnatura si stampila -->
+    <col style="width: 36.3%;"/> <!-- Numele Delegatului (aligns with U.M. right border) -->
+    <col style="width: 22.0%;"/> <!-- TOTAL / TOTAL GENERAL label (aligns with Cant + Pret unitar) -->
+    <col style="width: 14.0%;"/> <!-- Valoare total (aligns with col 5) -->
+    <col style="width: 13.5%;"/> <!-- Valoarea TVA total (aligns with col 6) -->
+  </colgroup>
+
+  <tr class="footer-top-border">
+    <td rowspan="2" style="padding-top: 4px;">
+      Semnatura si stampila<br/>furnizorului:
+    </td>
+    <td rowspan="2" style="padding-top: 3px; line-height: 1.55;">
+      <div>Numele Delegatului : -</div>
+      <div>Act Delegat : -</div>
+      <div>Semnatura :</div>
+    </td>
+    <td class="total-label-cell" style="height: 7.5mm;">TOTAL</td>
+    <td class="total-value-cell" th:text="${v.netTotal()}">496.09</td>
+    <td class="total-value-cell" th:text="${v.vatTotal()}">104.18</td>
+  </tr>
+
+  <tr>
+    <td class="total-label-cell bold" style="border-top: 1px solid #000000; height: 8mm;">
+      TOTAL GENERAL
+    </td>
+    <td colspan="2" class="grand-total-cell">
+      <span th:text="${v.grossTotal()}">600.27</span>
+      &#160;
+      <span>RON</span>
+    </td>
+  </tr>
+</table>
+
+<table class="rates-breakdown" th:if="${#lists.size(v.rates()) > 1}">
+  <tr th:each="t : ${v.rates()}">
+    <td>TVA <span th:text="${t.rate()}">21</span>%:</td>
+    <td class="text-right" th:text="${t.net()}">0.00</td>
+    <td class="text-right" th:text="${t.vat()}">0.00</td>
+  </tr>
+</table>
+
+<!-- 5. BOTTOM WORKPOINT & RECEIPT SIGNATURE LINE -->
+<table class="bottom-bar">
+  <tr>
+    <td style="width: 60%; text-align: left;">
+      Punct de lucru Galati, str. Nicolae Mantu nr. 30 : Adamita Laurentiu &#160;1690811170349
+    </td>
+    <td style="width: 40%; text-align: left;">
+      Semnatura de primire : ..........
+    </td>
+  </tr>
+</table>
+
+</body>
+</html>

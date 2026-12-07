@@ -54,7 +54,7 @@ public class InvoiceService {
         //Rendering the Thymeleaf HTML template using the invoice data
         Context context = new Context(); //needed by Thymeleaf, it is a data container
         context.setVariable("v", invoiceData); //bind the InvoiceDataDto into the v variable
-        String html = templateEngine.process("invoice", context); //look up src/main/resources/templates/invoice.html, evaluate it against context (against out InvoiceDataDto object bound to the v variable) and return the final plain HTML string
+        String html = templateEngine.process("invoice2", context); //look up src/main/resources/templates/invoice.html, evaluate it against context (against out InvoiceDataDto object bound to the v variable) and return the final plain HTML string
 
         try(ByteArrayOutputStream out = new ByteArrayOutputStream()){
             //Initialize the OpenHTMLToPDF builder
