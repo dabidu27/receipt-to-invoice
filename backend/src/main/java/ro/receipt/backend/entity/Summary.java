@@ -59,6 +59,20 @@ public class Summary {
         this.pdfPath = pdfPath;
     }
 
+    public Summary(Firm firm, String series, Integer number, String status, BigDecimal total, UUID idempotencyKey, String clientCui, JsonNode clientData, JsonNode receiptData, String issuedBy, String pdfPath) {
+        this.firm = firm;
+        this.series = series;
+        this.number = number;
+        this.status = status;
+        this.total = total;
+        this.idempotencyKey = idempotencyKey;
+        this.clientCui = clientCui;
+        this.clientData = clientData;
+        this.receiptData = receiptData;
+        this.issuedBy = issuedBy;
+        this.pdfPath = pdfPath;
+    }
+
     public Long getId() {
         return id;
     }

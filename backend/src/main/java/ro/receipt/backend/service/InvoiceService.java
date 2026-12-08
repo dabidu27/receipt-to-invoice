@@ -1,18 +1,28 @@
 package ro.receipt.backend.service;
 
+import com.openhtmltopdf.outputdevice.helper.BaseRendererBuilder;
 import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
+import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.ResultSetExtractor;
+import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
+import tools.jackson.databind.ObjectMapper;
 import ro.receipt.backend.client.AnafClient;
 import ro.receipt.backend.dtos.ClientInfoDto;
 import ro.receipt.backend.dtos.invoice.InvoiceDataDto;
 import ro.receipt.backend.dtos.invoice.InvoiceRequestDto;
 import ro.receipt.backend.entity.Firm;
+import ro.receipt.backend.entity.Summary;
 import ro.receipt.backend.exceptions.anaf.AnafNotFoundException;
 import ro.receipt.backend.repository.FirmRepository;
+import ro.receipt.backend.repository.SummaryRepository;
 import ro.receipt.parser.InvoiceCalculator;
 import ro.receipt.parser.ReceiptData;
 import ro.receipt.parser.ReceiptItem;
@@ -22,6 +32,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -36,20 +48,97 @@ public class InvoiceService {
     private final FirmRepository firmRepository;
     private final TemplateEngine templateEngine; //Thymeleaf engine configured by Spring Boot
 
+    private final JdbcTemplate jdbc;
+    private final TransactionTemplate tx;
 
-    public InvoiceService(AnafClient anafClient, FirmRepository firmRepository, TemplateEngine templateEngine) {
+    private final SummaryRepository summaryRepository;
+    private final ObjectMapper objectMapper;
+
+    public InvoiceService(AnafClient anafClient, FirmRepository firmRepository, TemplateEngine templateEngine, JdbcTemplate jdbc, TransactionTemplate tx, SummaryRepository summaryRepository, ObjectMapper objectMapper) {
         this.anafClient = anafClient;
         this.firmRepository = firmRepository;
         this.templateEngine = templateEngine;
+        this.jdbc = jdbc;
+        this.tx = tx;
+        this.summaryRepository = summaryRepository;
+        this.objectMapper = objectMapper;
     }
 
-    public byte[] generateInvoice(InvoiceRequestDto previewRequest, long firmId, boolean preview){
+    public byte[] generateInvoice(InvoiceRequestDto previewRequest, long firmId, boolean preview, UUID idempotencyKey){
+
+        if (!preview && idempotencyKey == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Idempotency-Key header is required");
+        }
+
+        if(!preview){
+            //Idempotency key check
+            Summary existingSummary = summaryRepository.findByFirmIdAndIdempotencyKey(firmId, idempotencyKey).orElse(null);
+            if(existingSummary != null && existingSummary.getPdfPath() != null && !existingSummary.getPdfPath().isBlank()){
+                //return the file from supabase storage
+            }
+        }
 
         String rawCui = previewRequest.clientCui();
         ClientInfoDto clientData = anafClient.getClientInfo(rawCui).orElseThrow(() -> new AnafNotFoundException(rawCui));
 
         Firm firm = firmRepository.findById(firmId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        InvoiceDataDto invoiceData = assembleData(previewRequest, clientData, firm, preview, null);
+
+        InvoiceDataDto invoiceData = null;
+
+        if(preview){
+            invoiceData = assembleData(previewRequest, clientData, firm, true, null);
+        }else{
+            try{
+                invoiceData = tx.execute(status -> {
+
+                    //Re-check idempotency key inside transaction in case a concurrent request just committed
+                    Summary alreadyCommitted = summaryRepository
+                            .findByFirmIdAndIdempotencyKey(firmId, idempotencyKey)
+                            .orElse(null);
+
+                    if(alreadyCommitted != null){ //We only enter this if if we already commited the summary to the table, but we do not have a pdf storage path for it (because the first idempotency key check checked the pdf storage path)
+                        //So, if we do not have a file, we still have to generate it, but with the same data, so we do not incremenet the invoice number
+                        return assembleData(previewRequest, clientData, firm, false, alreadyCommitted.getNumber());
+                    }
+
+                        //Get the invoice number
+                    Integer lastNumber = jdbc.query("select last_number from invoice_counters where firm_id = ? for update", new ResultSetExtractor<Integer>() { //lock the row for update, because we are doing an update after, so we need to make sure the read and write are sequential to avoid race conditions
+                        @Override
+                        public Integer extractData(ResultSet rs) throws SQLException, DataAccessException {
+                            return rs.next() ? rs.getInt("last_number") : null;
+                        }
+                    }, firmId);
+
+                    if (lastNumber == null)
+                        throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+                    //Increment it
+                    jdbc.update("update invoice_counters set last_number = ? where firm_id = ?", lastNumber + 1, firmId);
+
+                    //Store the summary
+                    Summary newSummary = new Summary(
+                            firm,
+                            firm.getInvoiceSeries(),
+                            lastNumber + 1,
+                            "ISSUED",
+                            new BigDecimal(previewRequest.total()),
+                            idempotencyKey,
+                            rawCui,
+                            objectMapper.valueToTree(clientData), //convert to JsonNode
+                            objectMapper.valueToTree(previewRequest), //conver to JsonNode
+                            null, //issuedBy
+                            "" //no PdfPath yet
+                    );
+                    summaryRepository.saveAndFlush(newSummary);
+                    //Return the data to fill the pdf
+                    return assembleData(previewRequest, clientData, firm, preview, lastNumber == null ? null : lastNumber + 1);
+                });
+            }catch (DataIntegrityViolationException e){
+                //Simultaneous duplicate request hit UNIQUE(firm_id, idempotency_key) -> counter rolled back
+                Summary winner = summaryRepository
+                        .findByFirmIdAndIdempotencyKey(firmId, idempotencyKey)
+                        .orElseThrow(() -> e);
+                invoiceData = assembleData(previewRequest, clientData, firm, false, winner.getNumber());            }
+        }
 
         //Rendering the Thymeleaf HTML template using the invoice data
         Context context = new Context(); //needed by Thymeleaf, it is a data container
@@ -62,8 +151,10 @@ public class InvoiceService {
             pdf.useFastMode();
 
             //Use a font that allows diacritics
-            pdf.useFont(() -> getClass().getResourceAsStream("/fonts/NotoSans-Regular.ttf"), "NotoSans");
-            pdf.useFont(() -> getClass().getResourceAsStream("/fonts/NotoSans-Bold.ttf"), "NotoSans");
+            pdf.useFont(() -> getClass().getResourceAsStream("/fonts/NotoSans-Regular.ttf"),
+                    "NotoSans", 400, BaseRendererBuilder.FontStyle.NORMAL, true);
+            pdf.useFont(() -> getClass().getResourceAsStream("/fonts/NotoSans-Bold.ttf"),
+                    "NotoSans", 700, BaseRendererBuilder.FontStyle.NORMAL, true);
             //give it the HTML
             pdf.withHtmlContent(html, null);
             //write it to the stream
