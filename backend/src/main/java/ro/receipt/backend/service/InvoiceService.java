@@ -7,12 +7,13 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.ResultSetExtractor;
-import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
+import ro.receipt.backend.client.StorageClient;
+import ro.receipt.backend.dtos.invoice.PdfDto;
 import tools.jackson.databind.ObjectMapper;
 import ro.receipt.backend.client.AnafClient;
 import ro.receipt.backend.dtos.ClientInfoDto;
@@ -32,6 +33,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.file.Paths;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -54,7 +56,9 @@ public class InvoiceService {
     private final SummaryRepository summaryRepository;
     private final ObjectMapper objectMapper;
 
-    public InvoiceService(AnafClient anafClient, FirmRepository firmRepository, TemplateEngine templateEngine, JdbcTemplate jdbc, TransactionTemplate tx, SummaryRepository summaryRepository, ObjectMapper objectMapper) {
+    private final StorageClient storageClient;
+
+    public InvoiceService(AnafClient anafClient, FirmRepository firmRepository, TemplateEngine templateEngine, JdbcTemplate jdbc, TransactionTemplate tx, SummaryRepository summaryRepository, ObjectMapper objectMapper, StorageClient storageClient) {
         this.anafClient = anafClient;
         this.firmRepository = firmRepository;
         this.templateEngine = templateEngine;
@@ -62,9 +66,10 @@ public class InvoiceService {
         this.tx = tx;
         this.summaryRepository = summaryRepository;
         this.objectMapper = objectMapper;
+        this.storageClient = storageClient;
     }
 
-    public byte[] generateInvoice(InvoiceRequestDto previewRequest, long firmId, boolean preview, UUID idempotencyKey){
+    public PdfDto generateInvoice(InvoiceRequestDto previewRequest, long firmId, boolean preview, UUID idempotencyKey){
 
         if (!preview && idempotencyKey == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Idempotency-Key header is required");
@@ -75,6 +80,9 @@ public class InvoiceService {
             Summary existingSummary = summaryRepository.findByFirmIdAndIdempotencyKey(firmId, idempotencyKey).orElse(null);
             if(existingSummary != null && existingSummary.getPdfPath() != null && !existingSummary.getPdfPath().isBlank()){
                 //return the file from supabase storage
+                String existingFileName = Paths.get(existingSummary.getPdfPath()).getFileName().toString();
+                //return new GeneratedPdf(existingFileName, existingBytes);
+                return null;
             }
         }
 
@@ -160,7 +168,20 @@ public class InvoiceService {
             //write it to the stream
             pdf.toStream(out);
             pdf.run();
-            return out.toByteArray();
+
+            byte[] pdfBytes = out.toByteArray();
+            String rawName = firm.getName() + "_" + clientData.name() + "_invoice_" + invoiceData.number();
+            if(preview)
+                rawName += "_preview";
+            String safeFileName = rawName.replaceAll("[^a-zA-Z0-9._-]", "_") + ".pdf";
+
+            //if this isn't a preview, also save the pdf to storage
+            if(!preview){
+                String filePath = storageClient.uploadFile(safeFileName, pdfBytes);
+                //And save the path to the summary inside the table
+                jdbc.update("update invoices set pdf_path = ? where firm_id=? and idempotency_key=?", filePath, firmId, idempotencyKey);
+            }
+            return new PdfDto(pdfBytes, safeFileName);
 
         }catch (IOException e){
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR);
@@ -231,5 +252,16 @@ public class InvoiceService {
 
     private static String money(BigDecimal v) {
         return v.setScale(2, RoundingMode.HALF_UP).toPlainString();
+    }
+
+    public PdfDto downloadPdf(Long id, Long firmId){
+
+        Summary summary = summaryRepository.findByIdAndFirmId(id, firmId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        String filePath = summary.getPdfPath();
+        if(filePath == null || filePath.isBlank())
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        String fileName = filePath.substring(filePath.lastIndexOf("/") + 1);
+        byte[] pdfBytes = storageClient.downloadFile(filePath);
+        return new PdfDto(pdfBytes, fileName);
     }
 }

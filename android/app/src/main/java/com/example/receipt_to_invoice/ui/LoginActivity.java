@@ -66,6 +66,11 @@ public class LoginActivity extends AppCompatActivity {
                                 LoginActivity.this.tryLogin();
                             });
                     errorSnackbar.show();
+                }else{
+                    if(errorSnackbar != null) {
+                        errorSnackbar.dismiss();
+                        errorSnackbar = null;
+                    }
                 }
             }
         });

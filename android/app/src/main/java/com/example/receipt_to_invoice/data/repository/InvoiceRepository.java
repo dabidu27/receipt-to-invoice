@@ -1,27 +1,41 @@
 package com.example.receipt_to_invoice.data.repository;
 
+import android.content.ContentResolver;
+import android.content.ContentValues;
+import android.net.Uri;
+import android.os.Environment;
+import android.provider.MediaStore;
+
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
+import com.example.receipt_to_invoice.ReceiptToInvoiceApp;
 import com.example.receipt_to_invoice.data.api.ApiClient;
 import com.example.receipt_to_invoice.data.model.InvoiceSummaryDto;
 
+import java.io.BufferedOutputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
+import okhttp3.ResponseBody;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
 public class InvoiceRepository {
 
+    private final ExecutorService ioThread = Executors.newSingleThreadExecutor();
+
     public interface LoadCallback{
         void onSuccess(List<InvoiceSummaryDto> invoiceSummaries);
-        void onError(String message);
-    }
-
-    public interface AddCallback{
-        void onSuccess(InvoiceSummaryDto invoiceSummaryDto);
         void onError(String message);
     }
 
@@ -29,8 +43,12 @@ public class InvoiceRepository {
         void onSuccess();
         void onError(String message);
     }
+
+    public interface DownloadCallback{
+        void onSuccess(String fileName);
+        void onError(String message);
+    }
     private static InvoiceRepository instance;
-    private final MutableLiveData<List<InvoiceSummaryDto>> invoices = new MutableLiveData<>();
 
     private InvoiceRepository(){
         // List<InvoiceSummary> initialList = new ArrayList<>();
@@ -45,37 +63,6 @@ public class InvoiceRepository {
         return instance;
     }
 
-    public LiveData<List<InvoiceSummaryDto>> getInvoices(){
-        return invoices;
-    }
-
-    public void addInvoice(InvoiceSummaryDto invoice, AddCallback addCallback) {
-
-        ApiClient.getInstance().getInvoiceSummaryApi().postInvoiceSummary(invoice).enqueue(new Callback<InvoiceSummaryDto>() {
-            @Override
-            public void onResponse(Call<InvoiceSummaryDto> call, Response<InvoiceSummaryDto> response) {
-                if(response.isSuccessful() && response.body() != null){
-                    InvoiceSummaryDto responseBody = response.body();
-                    List<InvoiceSummaryDto> current = invoices.getValue();
-                    List<InvoiceSummaryDto> updated = (current != null) ? new ArrayList<>(current) : new ArrayList<>();
-                    updated.add(responseBody);
-                    invoices.setValue(updated);
-                    if(addCallback != null)
-                        addCallback.onSuccess(responseBody);
-                }else{
-                    if(addCallback != null)
-                        addCallback.onError("Server error: " + response.code());
-                }
-            }
-
-            @Override
-            public void onFailure(Call<InvoiceSummaryDto> call, Throwable throwable) {
-                if(addCallback != null)
-                    addCallback.onError("Server error: " + throwable.getMessage());
-            }
-        });
-    }
-
     //The ApiClient is only instantiated once. We need the data fetched more times, so we don't fetch the data inside the constructor, we wrap it into a reusable function called by the viewmodel
     public void fetchInvoices(LoadCallback loadCallback){
         //Load invoice summaries from db with backend api call//
@@ -85,7 +72,6 @@ public class InvoiceRepository {
                 if(response.isSuccessful() && response.body() != null){
                     //Extract body response
                     List<InvoiceSummaryDto> invoiceSummaries = response.body();
-                    invoices.setValue(invoiceSummaries);
                     if(loadCallback != null)
                         loadCallback.onSuccess(invoiceSummaries);
                 }else{
@@ -108,10 +94,6 @@ public class InvoiceRepository {
             @Override
             public void onResponse(Call<Void> call, Response<Void> response) {
                 if(response.isSuccessful()){
-                    List<InvoiceSummaryDto> current = invoices.getValue();
-                    List<InvoiceSummaryDto> updated = current == null ? new ArrayList<>() : new ArrayList<>(current);
-                    updated.removeIf(item -> item.id == id);
-                    invoices.setValue(updated);
 
                     if(deleteCallback != null)
                         deleteCallback.onSuccess();
@@ -129,8 +111,54 @@ public class InvoiceRepository {
         });
     }
 
-    public void clearArray(){
-        invoices.setValue(new ArrayList<>());
+    public void downloadInvoice(long id, DownloadCallback downloadCallback){
+
+        ApiClient.getInstance().getInvoiceSummaryApi().downloadInvoice(id).enqueue(new Callback<ResponseBody>() {
+            @Override
+            public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
+                if(response.isSuccessful() && response.body() != null){
+
+                    ioThread.execute(() -> {
+
+                        String contentDisposition = response.headers().get("Content-Disposition");
+                        String fileName = "invoice_" + System.currentTimeMillis() + ".pdf";
+                        if (contentDisposition != null && contentDisposition.contains("filename=")) {
+                            fileName = contentDisposition.substring(contentDisposition.indexOf("filename=") + 9)
+                                    .replace("\"", "")
+                                    .trim();
+                        }
+                        File file = new File(ReceiptToInvoiceApp.getAppContext().getCacheDir(), fileName);
+                        try(InputStream is = response.body().byteStream();
+                            FileOutputStream fos = new FileOutputStream(file)){
+
+                            byte[] buffer = new byte[8192];
+                            int bytesRead;
+                            while((bytesRead = is.read(buffer)) != -1){
+                                fos.write(buffer, 0, bytesRead);
+                            }
+                            fos.flush();
+
+                            if(downloadCallback != null)
+                                downloadCallback.onSuccess(fileName);
+
+                        }catch (IOException e){
+                            downloadCallback.onError("Server error: " + e.getMessage());
+                        }
+
+                    });
+
+                }else{
+                    if(downloadCallback != null)
+                        downloadCallback.onError("Server error: " + response.code());
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ResponseBody> call, Throwable throwable) {
+                if(downloadCallback != null)
+                    downloadCallback.onError("Server error: " + throwable.getMessage());
+            }
+        });
     }
 
 }

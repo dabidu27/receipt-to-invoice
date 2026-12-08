@@ -17,6 +17,7 @@ public class InvoiceListAdapter extends ListAdapter<InvoiceSummaryDto, InvoiceLi
 
     public interface RowListener{
         void onLongClick(InvoiceSummaryDto invoiceSummaryDto, int position);
+        void onClick(InvoiceSummaryDto invoiceSummaryDto, int position);
     }
 
     private RowListener rowListener;
@@ -71,8 +72,13 @@ public class InvoiceListAdapter extends ListAdapter<InvoiceSummaryDto, InvoiceLi
                 if(position != RecyclerView.NO_POSITION)
                     rowListener.onLongClick(getItem(position), position);
                 return true;
-            }
-            );
+            });
+
+            itemView.setOnClickListener(v -> {
+                int position = getBindingAdapterPosition();
+                if(position != RecyclerView.NO_POSITION)
+                    rowListener.onClick(getItem(position), position);
+            });
         }
     }
 }

@@ -126,8 +126,6 @@ public class TokenRefreshAuthenticator implements Authenticator {
         tokenManager.clearTokens();
         //Move the user to login page
         mainHandler.post(() -> {
-            //Clear the in-memory array, same edge case as for logout - because this is sort of a forced logout
-            InvoiceRepository.getInstance().clearArray();
             Context appContext = ReceiptToInvoiceApp.getAppContext();
             Intent intent = new Intent(appContext, LoginActivity.class);
             //Because we are not calling startActivity from an Activity, but from a context, which as no UI screen or back stack, Android would throw an exception

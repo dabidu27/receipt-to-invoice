@@ -9,6 +9,7 @@ import com.example.receipt_to_invoice.data.model.RegisterRequestDTO;
 import com.example.receipt_to_invoice.data.model.RegisterResponseDTO;
 
 import java.util.List;
+import java.util.UUID;
 
 import okhttp3.ResponseBody;
 import retrofit2.Call;
@@ -29,13 +30,20 @@ public interface InvoiceSummaryApi {
     @DELETE("api/summary/delete/{id}")
     Call<Void> deleteInvoiceSummary(@Path("id") long id);
 
-    @POST("invoice_summary")
-    Call<InvoiceSummaryDto> postInvoiceSummary(@Body InvoiceSummaryDto invoiceSummaryDto);
-
     @POST("/api/invoice/preview")
     @Headers({"Content-Type: application/json", "Accept: application/pdf"})
     @Streaming //use @Streaming + ResponseBody to get the byte array from the call, Retrofit does not support Call<byte[]>
     Call<ResponseBody> postPreview(@Body ReceiptDataDto receiptDataDto);
+
+    @POST("/api/invoice")
+    @Headers({"Content-Type: application/json", "Accept: application/pdf"})
+    @Streaming
+    Call<ResponseBody> postFinal(@Body ReceiptDataDto receiptDataDto, @Header("Idempotency-Key") UUID idempotencyKey);
+
+    @GET("/api/invoice/{id}")
+    @Streaming
+    @Headers({"Accept: application/pdf"})
+    Call<ResponseBody> downloadInvoice(@Path("id") long id);
 
     @POST("/api/auth/register")
     Call<RegisterResponseDTO> register(@Body RegisterRequestDTO registerRequest);

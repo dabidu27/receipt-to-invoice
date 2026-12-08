@@ -9,17 +9,22 @@ import com.example.receipt_to_invoice.data.model.LogoutRequestDTO;
 import com.example.receipt_to_invoice.data.repository.AuthRepository;
 import com.example.receipt_to_invoice.data.repository.InvoiceRepository;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class InvoiceViewModel extends ViewModel {
 
     private final InvoiceRepository repository = InvoiceRepository.getInstance();
+
+    private final MutableLiveData<List<InvoiceSummaryDto>> invoices = new MutableLiveData<>();
+
     private final AuthRepository authRepository = AuthRepository.getInstance();
     private final MutableLiveData<Boolean> isLoading = new MutableLiveData<>(false);
     private final MutableLiveData<String> errorMessage = new MutableLiveData<>();
-    private final MutableLiveData<InvoiceSummaryDto> canAdvance = new MutableLiveData<>();
     private final MutableLiveData<String> canAdvanceLogout = new MutableLiveData<>();
 
+    public MutableLiveData<String> fileNameLiveData = new MutableLiveData<>();
+    public MutableLiveData<Boolean> canAdvanceDownload = new MutableLiveData<>();
 
     private Runnable lastAction; //For retry on error snackbar
 
@@ -28,7 +33,7 @@ public class InvoiceViewModel extends ViewModel {
 
     //This get is only used to give the MainActivity the LiveData to observe, it shouldn't do a DB call to refetch the list
     public LiveData<List<InvoiceSummaryDto>> getInvoices() {
-        return repository.getInvoices();
+        return invoices;
     }
     //Also expose isLoading and errorMessage LiveDatas to be observed
     public LiveData<Boolean> getIsLoading(){
@@ -38,35 +43,22 @@ public class InvoiceViewModel extends ViewModel {
     public LiveData<String> getErrorMessage(){
         return errorMessage;
     }
-    public LiveData<InvoiceSummaryDto> getCanAdvance(){
-        return canAdvance;
-    }
 
     public LiveData<String> getCanAdvanceLogout(){
         return canAdvanceLogout;
     }
 
-    public void addInvoice(InvoiceSummaryDto invoice) {
+    public LiveData<Boolean> getCanAdvanceDownload() {
+        return canAdvanceDownload;
+    }
 
-        lastAction = () -> addInvoice(invoice);
+    public void clearCanAdvanceDownload(){
+        canAdvanceDownload.setValue(false);
+    }
 
-        isLoading.setValue(true);
-        errorMessage.setValue(null);
-        repository.addInvoice(invoice, new InvoiceRepository.AddCallback() {
-            @Override
-            public void onSuccess(InvoiceSummaryDto invoiceSummaryDto) {
-                isLoading.setValue(false);
-                //If the request was a success, change the value of canAdvance, so the activity (which observes this value) knows that now it can go to the next activity
-                canAdvance.setValue(invoiceSummaryDto);
-                lastAction = null; //no action to retry, because the action was a success
-            }
 
-            @Override
-            public void onError(String message) {
-                isLoading.setValue(false);
-                errorMessage.setValue(message);
-            }
-        });
+    public LiveData<String> getFileNameLiveData() {
+        return fileNameLiveData;
     }
 
     public void refreshInvoices() {
@@ -81,6 +73,7 @@ public class InvoiceViewModel extends ViewModel {
             @Override
             public void onSuccess(List<InvoiceSummaryDto> invoiceSummaries) {
                 isLoading.setValue(false);
+                invoices.setValue(invoiceSummaries);
                 lastAction = null; //no action to retry, because the action was a success
             }
 
@@ -103,6 +96,10 @@ public class InvoiceViewModel extends ViewModel {
             @Override
             public void onSuccess() {
                 isLoading.setValue(false);
+                List<InvoiceSummaryDto> current = invoices.getValue();
+                List<InvoiceSummaryDto> updated = current == null ? new ArrayList<>() : new ArrayList<>(current);
+                updated.removeIf(item -> item.id == id);
+                invoices.setValue(updated);
                 lastAction = null; //no action to retry, because the action was a success
             }
 
@@ -114,14 +111,36 @@ public class InvoiceViewModel extends ViewModel {
         });
     }
 
+    public void downloadInvoice(long id){
+
+        lastAction = () -> downloadInvoice(id);
+
+        isLoading.setValue(true);
+        errorMessage.setValue(null);
+
+        repository.downloadInvoice(id, new InvoiceRepository.DownloadCallback() {
+            @Override
+            public void onSuccess(String fileName) {
+                isLoading.postValue(false);
+                fileNameLiveData.postValue(fileName);
+                canAdvanceDownload.postValue(true);
+                lastAction = null;
+            }
+
+            @Override
+            public void onError(String message) {
+                isLoading.postValue(false);
+                errorMessage.postValue(message);
+            }
+        });
+
+    }
+
     public void retryLastAction(){
         if(lastAction != null)
             lastAction.run();
     }
 
-    public void clearSavedSummary(){
-        canAdvance.setValue(null);
-    }
     public void clearCanAdvanceLogout(){
         canAdvanceLogout.setValue(null);
     }
@@ -137,12 +156,6 @@ public class InvoiceViewModel extends ViewModel {
             @Override
             public void onSuccess() {
                 isLoading.setValue(false);
-                //Minor edge case - if one user logs out of its account on a device, and another user logs in on the same device, without killing the app
-                //1 the app started 1 device represents one process, the InvoiceSummary array inside InvoiceRepository lives inside this process' RAM
-                //If the app is not killed, the RAM persists between the 2 users "sessions"
-                //So, when user B logs in, the array will still have the data fetched for user A, and it will be shown for user B for a little while before being refetched from the server
-                //To fix this, we clear the array, so we are sure it is empty before being refetched for user B
-                repository.clearArray();
                 canAdvanceLogout.setValue("Advance");
                 lastAction = null; //no action to retry, because the action was a success
 
@@ -154,10 +167,5 @@ public class InvoiceViewModel extends ViewModel {
                 errorMessage.setValue(message);
             }
         });
-    }
-
-    //Exposes array clear from the repository to main activity, so the main activity can avoid the logout server request and just clear the array and move the user to login page if refreshToken is null or empty
-    public void clearInMemoryArray(){
-        repository.clearArray();
     }
 }

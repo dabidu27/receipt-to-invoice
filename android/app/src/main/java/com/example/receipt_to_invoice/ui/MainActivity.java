@@ -60,7 +60,7 @@ public class MainActivity extends AppCompatActivity implements InvoiceListAdapte
 
     private TextView tv0Records;
 
-    private final ExecutorService fileExecutor = Executors.newSingleThreadExecutor();
+    private Snackbar errorSnackbar;
 
     private ActivityResultLauncher<Uri> takePhotoLauncher;
     private ActivityResultLauncher<PickVisualMediaRequest> pickPhotoLauncher;
@@ -104,11 +104,6 @@ public class MainActivity extends AppCompatActivity implements InvoiceListAdapte
 
         viewModel = new ViewModelProvider(this).get(InvoiceViewModel.class);
 
-
-        //If the Activity is freshly created, we have no data, so we fetch it from the db
-        if(savedInstanceState == null){
-            viewModel.refreshInvoices();
-        }
 
         rvInvoices = findViewById(R.id.rvInvoices);
         adapter = new InvoiceListAdapter(this);
@@ -160,14 +155,37 @@ public class MainActivity extends AppCompatActivity implements InvoiceListAdapte
             }
         });
 
+        viewModel.getCanAdvanceDownload().observe(this, new Observer<Boolean>() {
+            @Override
+            public void onChanged(Boolean aBoolean) {
+
+                if(Boolean.TRUE.equals(aBoolean)){
+
+                    Intent intent = new Intent(MainActivity.this, PdfPreviewActivity.class);
+                    String fileName = viewModel.getFileNameLiveData().getValue();
+                    intent.putExtra("PDF_NAME", fileName);
+                    startActivity(intent);
+                    viewModel.clearCanAdvanceDownload();
+                }
+
+            }
+        });
+
         viewModel.getErrorMessage().observe(this, new Observer<String>() {
             @Override
             public void onChanged(String s) {
                 if(s != null && !s.isEmpty()){
-                    Snackbar.make(findViewById(R.id.main), s, Snackbar.LENGTH_INDEFINITE)
+                    if(errorSnackbar != null)
+                        errorSnackbar.dismiss();
+                    errorSnackbar = Snackbar.make(findViewById(R.id.main), s, Snackbar.LENGTH_INDEFINITE)
                             .setAnchorView(findViewById(R.id.fabAddInvoice))
-                            .setAction("Incearca din nou", v -> viewModel.retryLastAction())
-                            .show();
+                            .setAction("Incearca din nou", v -> viewModel.retryLastAction());
+                    errorSnackbar.show();
+                }else{
+                    if(errorSnackbar != null) {
+                        errorSnackbar.dismiss();
+                        errorSnackbar = null;
+                    }
                 }
             }
         });
@@ -190,7 +208,7 @@ public class MainActivity extends AppCompatActivity implements InvoiceListAdapte
 
                         @Override
                         public void onError(String message) {
-                            Toast.makeText(MainActivity.this, getString(R.string.ocr_error, message), Toast.LENGTH_SHORT).show();
+                            runOnUiThread(() -> Toast.makeText(MainActivity.this, getString(R.string.ocr_error, message), Toast.LENGTH_SHORT).show());
                         }
                     });
                 }
@@ -275,9 +293,15 @@ public class MainActivity extends AppCompatActivity implements InvoiceListAdapte
     }
 
     @Override
+    public void onClick(InvoiceSummaryDto invoiceSummaryDto, int position) {
+
+        viewModel.downloadInvoice(invoiceSummaryDto.id);
+
+    }
+
+    @Override
     protected void onDestroy() {
         super.onDestroy();
-        fileExecutor.shutdown();
         ocr.close();
     }
 
@@ -299,7 +323,6 @@ public class MainActivity extends AppCompatActivity implements InvoiceListAdapte
             //If the token does not exist, we do not make the server call, as there is nothing to revoke
             //We just clear the in-memory array and move the user to login
             if(refreshToken == null || refreshToken.isBlank()){
-                viewModel.clearInMemoryArray();
                 //Clear the tokens from RAM
                 ApiClient.getInstance().getTokenManager().clearTokens();
                 //Move the user to the login page
@@ -317,5 +340,12 @@ public class MainActivity extends AppCompatActivity implements InvoiceListAdapte
             return true;
         }
         return super.onOptionsItemSelected(item);
+    }
+
+    //Refresh data when we come back to the activity
+    @Override
+    protected void onResume() {
+        super.onResume();
+        viewModel.refreshInvoices();
     }
 }

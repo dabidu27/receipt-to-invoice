@@ -12,24 +12,32 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import okhttp3.ResponseBody;
+import okhttp3.internal.http2.Header;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
+import retrofit2.http.Headers;
+import ro.receipt.parser.ReceiptData;
 
 public class PreviewRepository {
 
-    public interface InvoiceCallback{
-        void onSuccess();
+    public interface PreviewCallback{
+        void onSuccess(File file);
+        void onError(String message);
+    }
+
+    public interface FinalCallback{
+        void onSuccess(File file, String fileName);
         void onError(String message);
     }
 
     private static PreviewRepository instance;
-
-    private MutableLiveData<File> pdfFile = new MutableLiveData<>();
 
     private final ExecutorService ioThread = Executors.newSingleThreadExecutor();
 
@@ -42,7 +50,7 @@ public class PreviewRepository {
         return instance;
     }
 
-    public void getPreview(ReceiptDataDto receiptData, InvoiceCallback invoiceCallback){
+    public void getPreview(ReceiptDataDto receiptData, PreviewCallback previewCallback){
 
         ApiClient.getInstance().getInvoiceSummaryApi().postPreview(receiptData).enqueue(new Callback<ResponseBody>() {
             @Override
@@ -62,33 +70,80 @@ public class PreviewRepository {
                                 fos.write(bytesRead);
                             fos.flush();
 
-                            pdfFile.postValue(tempPdf); //postValue when chaning value from another thread
-
-                            if(invoiceCallback != null){
-                                invoiceCallback.onSuccess();
+                            if(previewCallback != null){
+                                previewCallback.onSuccess(tempPdf);
                             }
 
                         }catch (IOException e){
-                            if(invoiceCallback != null)
-                                invoiceCallback.onError("Server error: " + e.getMessage());
+                            if(previewCallback != null)
+                                previewCallback.onError("Server error: " + e.getMessage());
                         }
                     });
                 }else{
-                    if(invoiceCallback != null)
-                        invoiceCallback.onError("Server error: " + response.code());
+                    if(previewCallback != null)
+                        previewCallback.onError("Server error: " + response.code());
                 }
             }
 
             @Override
             public void onFailure(Call<ResponseBody> call, Throwable throwable) {
-                if(invoiceCallback != null)
-                    invoiceCallback.onError("Server error: " + throwable.getMessage());
+                if(previewCallback != null)
+                    previewCallback.onError("Server error: " + throwable.getMessage());
             }
         });
 
     }
 
-    public LiveData<File> getPdfFile() {
-        return pdfFile;
+    public void getFinal(ReceiptDataDto receiptData,  UUID idempotencyKey, FinalCallback finalCallback){
+        ApiClient.getInstance().getInvoiceSummaryApi().postFinal(receiptData, idempotencyKey).enqueue(new Callback<ResponseBody>() {
+            @Override
+            public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
+                if(response.isSuccessful() && response.body() != null){
+
+                    ioThread.execute(() -> {
+
+                        String contentDisposition = response.headers().get("Content-Disposition");
+                        String fileName = "invoice_" + System.currentTimeMillis() + ".pdf";
+
+                        if (contentDisposition != null && contentDisposition.contains("filename=")) {
+                            fileName = contentDisposition.substring(contentDisposition.indexOf("filename=") + 9)
+                                    .replace("\"", "")
+                                    .trim();
+                        }
+
+                        File file = new File(ReceiptToInvoiceApp.getAppContext().getCacheDir(), "final_invoice.pdf");
+                        try(FileOutputStream fos = new FileOutputStream(file);
+                        InputStream is = response.body().byteStream();
+                        BufferedInputStream bis = new BufferedInputStream(is)){
+
+                            byte[] buffer = new byte[8192];
+                            int bytesRead;
+                            while((bytesRead = bis.read(buffer)) != -1){
+                                fos.write(buffer, 0, bytesRead);
+                            }
+
+                            fos.flush();
+
+                            if(finalCallback != null){
+                                finalCallback.onSuccess(file, fileName);
+                            }
+
+                        }catch (IOException e){
+                            if(finalCallback != null)
+                                finalCallback.onError("Server error: " + e.getMessage());
+                        }
+                    });
+                }else{
+                    if(finalCallback != null)
+                        finalCallback.onError("Server error: " + response.code());
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ResponseBody> call, Throwable throwable) {
+                if(finalCallback != null)
+                    finalCallback.onError("Server error: " + throwable.getMessage());
+            }
+        });
     }
 }

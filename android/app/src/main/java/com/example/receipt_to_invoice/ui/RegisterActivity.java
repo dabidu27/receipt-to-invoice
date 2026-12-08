@@ -97,6 +97,11 @@ public class RegisterActivity extends AppCompatActivity {
                                 RegisterActivity.this.tryRegister();
                             });
                     errorSnackbar.show();
+                }else{
+                    if(errorSnackbar != null) {
+                        errorSnackbar.dismiss();
+                        errorSnackbar = null;
+                    }
                 }
             }
         });
