@@ -65,14 +65,14 @@ public class InvoiceListAdapter extends ListAdapter<InvoiceSummaryDto, InvoiceLi
             tvTitle = itemView.findViewById(R.id.tvTitle);
             tvSubtitle = itemView.findViewById(R.id.tvSubtitle);
 
-            int position = getBindingAdapterPosition();
-            if(position != RecyclerView.NO_POSITION){
-                InvoiceSummaryDto invoiceSummaryDto = getItem(position);
-                itemView.setOnLongClickListener(v -> {
-                    rowListener.onLongClick(invoiceSummaryDto, position);
-                    return true;
-                });
+            itemView.setOnLongClickListener(v -> {
+
+                int position = getBindingAdapterPosition();
+                if(position != RecyclerView.NO_POSITION)
+                    rowListener.onLongClick(getItem(position), position);
+                return true;
             }
+            );
         }
     }
 }
