@@ -51,7 +51,7 @@ public class InvoiceListAdapter extends ListAdapter<InvoiceSummaryDto, InvoiceLi
         InvoiceSummaryDto invoice = getItem(position);
 
         holder.tvTitle.setText(invoice.number + "  ·  " + invoice.clientCui);
-        holder.tvSubtitle.setText(invoice.date + "  ·  " + invoice.total + " RON");
+        holder.tvSubtitle.setText(invoice.getFormattedDate() + "  ·  " + invoice.total + " RON");
     }
 
     public class InvoiceViewHolder extends RecyclerView.ViewHolder {
