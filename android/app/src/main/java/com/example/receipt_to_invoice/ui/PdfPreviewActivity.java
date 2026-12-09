@@ -320,9 +320,13 @@ public class PdfPreviewActivity extends AppCompatActivity {
             // And now, we can return to the home screen
             mainHandler.post(() -> {
                 Toast.makeText(PdfPreviewActivity.this, getString(R.string.save_complete), Toast.LENGTH_SHORT).show();
+                //The PDF_NAME extra is passed only when the user clicks an invoice summary to download it again, so not new inovice summary is added
+                //PDF_NAME = null => new summary was added, so we need to notify the main activity to know to refresh the invoices
+                boolean isNewInvoice = getIntent().getStringExtra("PDF_NAME") == null;
                 Intent intent = new Intent(PdfPreviewActivity.this, MainActivity.class);
                 // The flags clear all intermediate activities off the stack to return cleanly to MainActivity.
                 intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                intent.putExtra("NEW_SUMMARY", isNewInvoice);
                 startActivity(intent);
                 finish();
             });

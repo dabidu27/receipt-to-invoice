@@ -71,8 +71,6 @@ public class PreviewReceiptDataActivity extends AppCompatActivity {
         }
     }
 
-    private InvoiceViewModel invoiceViewModel;
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -91,59 +89,14 @@ public class PreviewReceiptDataActivity extends AppCompatActivity {
 
         setupControls();
 
-        if(savedInstanceState != null){
-            pendingReceiptData = (ReceiptData)savedInstanceState.getSerializable("PENDING_DATA");
-        }
-
-        invoiceViewModel = new ViewModelProvider(this).get(InvoiceViewModel.class);
-        invoiceViewModel.getIsLoading().observe(this, new Observer<Boolean>() {
-            @Override
-            public void onChanged(Boolean aBoolean) {
-                if(Boolean.TRUE.equals(aBoolean))
-                    btnToInvoice.setEnabled(false);
-                else
-                    btnToInvoice.setEnabled(true);
-            }
-        });
-        invoiceViewModel.getErrorMessage().observe(this, new Observer<String>() {
-            @Override
-            public void onChanged(String s) {
-                if(s != null && !s.isEmpty()){
-                    if(errorSnackbar != null) //Prevent stacking 2 snackbars
-                        errorSnackbar.dismiss();
-                    errorSnackbar = Snackbar.make(findViewById(R.id.main), s, Snackbar.LENGTH_INDEFINITE).
-                            setAnchorView(btnToInvoice)
-                            .setAction("Incearca din nou", v -> invoiceViewModel.retryLastAction());
-                    errorSnackbar.show();
-                }else{
-                    if(errorSnackbar != null) {
-                        errorSnackbar.dismiss();
-                        errorSnackbar = null;
-                    }
-                }
-            }
-        });
-
         Intent intent = getIntent();
-        ReceiptData receiptData = (ReceiptData) intent.getSerializableExtra(DATA_EXTRA);
-
-        //Commented until add invoice summary endpoint is added to the backend
-
-//        invoiceViewModel.getCanAdvance().observe(this, new Observer<InvoiceSummaryDto>() {
-//            @Override
-//            public void onChanged(InvoiceSummaryDto invoiceSummaryDto) {
-//                if(invoiceSummaryDto != null && pendingReceiptData != null){
-//                    // Go to the invoice preview
-//                    Intent pdfPreview = new Intent(PreviewReceiptDataActivity.this, PdfPreviewActivity.class);
-//                    pdfPreview.putExtra(DATA_EXTRA, pendingReceiptData);
-//                    startActivity(pdfPreview);
-//
-//                    //Make the LiveData inside the viewmodel null, so at the next invoice creation it can move again from null to an InvoiceSummary object and this piece of code is triggered
-//                    invoiceViewModel.clearSavedSummary();
-//                }
-//            }
-//        });
-
+        ReceiptData receiptData;
+        if (savedInstanceState != null && savedInstanceState.getSerializable("PENDING_RECEIPT") != null) {
+            receiptData = (ReceiptData) savedInstanceState.getSerializable("PENDING_RECEIPT");
+            pendingReceiptData = receiptData;
+        } else {
+            receiptData = (ReceiptData) intent.getSerializableExtra(DATA_EXTRA);
+        }
 
         String rawDate = null;
         if (receiptData != null) {
@@ -152,14 +105,14 @@ public class PreviewReceiptDataActivity extends AppCompatActivity {
             etTVA.setText(receiptData.vat != null ? receiptData.vat : getString(R.string.default_zero));
             rawDate = receiptData.date;
 
-            //Populate items
+            // Populate items
             if (receiptData.items != null && !receiptData.items.isEmpty()) {
                 for (ReceiptItem item : receiptData.items) {
                     addItemView(item);
                 }
             }
 
-            //Populate VAT rows
+            // Populate VAT rows
             if (receiptData.vatRows != null && !receiptData.vatRows.isEmpty()) {
                 tvVatHeader.setVisibility(View.VISIBLE);
                 llVatContainer.setVisibility(View.VISIBLE);

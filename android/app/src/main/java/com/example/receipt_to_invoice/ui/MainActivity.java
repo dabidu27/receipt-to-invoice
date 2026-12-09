@@ -16,6 +16,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.result.ActivityResult;
 import androidx.activity.result.ActivityResultCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.PickVisualMediaRequest;
@@ -37,6 +38,8 @@ import com.example.receipt_to_invoice.data.api.ApiClient;
 import com.example.receipt_to_invoice.data.model.InvoiceSummaryDto;
 import com.example.receipt_to_invoice.data.model.LogoutRequestDTO;
 import com.example.receipt_to_invoice.ocr.OCR;
+import com.example.receipt_to_invoice.ui.uistate.InvoiceUiState;
+import com.example.receipt_to_invoice.ui.uistate.MainEvent;
 import com.example.receipt_to_invoice.viewmodel.InvoiceViewModel;
 import com.google.android.material.snackbar.Snackbar;
 
@@ -114,33 +117,60 @@ public class MainActivity extends AppCompatActivity implements InvoiceListAdapte
 
         progressBar = findViewById(R.id.progressBar);
 
-        viewModel.getInvoices().observe(this, new Observer<List<InvoiceSummaryDto>>() {
+        //Call refresh invoices when the activity is first entered, and then when we come back after adding a new invoice
+        if(savedInstanceState == null)
+            viewModel.refreshInvoices();
+
+        viewModel.getUiState().observe(this, new Observer<InvoiceUiState>() {
             @Override
-            public void onChanged(List<InvoiceSummaryDto> invoiceSummaries) {
-                adapter.submitList(invoiceSummaries);
-                if(invoiceSummaries == null || invoiceSummaries.isEmpty()){
-                    tv0Records.setVisibility(View.VISIBLE);
-                }else{
+            public void onChanged(InvoiceUiState invoiceUiState) {
+
+                if(invoiceUiState.status != InvoiceUiState.STATUS.LOADING)
+                    //By default, a progress bar with no horizontal style while be a spinning circle
+                    progressBar.setVisibility(View.GONE);
+
+                if (invoiceUiState.status == InvoiceUiState.STATUS.LOADING) {
                     tv0Records.setVisibility(View.GONE);
+                    if(invoiceUiState.invoices != null) //loading with data
+                        adapter.submitList(invoiceUiState.invoices);
+                    progressBar.setVisibility(View.VISIBLE);
+                    //Clear the old snackbar if we retry
+                    if (errorSnackbar != null) {
+                        errorSnackbar.dismiss();
+                        errorSnackbar = null;
+                    }
+                }else if (invoiceUiState.status == InvoiceUiState.STATUS.ERROR) {
+                    if (errorSnackbar != null)
+                        errorSnackbar.dismiss();
+                    errorSnackbar = Snackbar.make(findViewById(R.id.main), invoiceUiState.errorMessage, Snackbar.LENGTH_INDEFINITE)
+                            .setAnchorView(findViewById(R.id.fabAddInvoice))
+                            .setAction("Incearca din nou", v -> viewModel.retryLastAction());
+                    errorSnackbar.show();
+                }else if(invoiceUiState.status == InvoiceUiState.STATUS.SUCCESS){
+                    adapter.submitList(invoiceUiState.invoices);
+                    if (invoiceUiState.invoices == null || invoiceUiState.invoices.isEmpty()) {
+                        tv0Records.setVisibility(View.VISIBLE);
+                    } else {
+                        tv0Records.setVisibility(View.GONE);
+                    }
                 }
             }
         });
 
-        //By default, a progress bar with no horizontal style while be a spinning circle
-        viewModel.getIsLoading().observe(this, new Observer<Boolean>() {
+        viewModel.getEvents().observe(this, new Observer<MainEvent>() {
             @Override
-            public void onChanged(Boolean aBoolean) {
-                if(Boolean.TRUE.equals(aBoolean))
-                    progressBar.setVisibility(View.VISIBLE);
-                else
-                    progressBar.setVisibility(View.GONE);
-            }
-        });
+            public void onChanged(MainEvent mainEvent) {
 
-        viewModel.getCanAdvanceLogout().observe(this, new Observer<String>() {
-            @Override
-            public void onChanged(String s) {
-                if(s != null && s.equals("Advance")){  //If the logout request was successful
+                //Consume event - if the event already happened, this will return false, and we stop - otherwise, it will return true
+                if (!mainEvent.consume())
+                    return;
+
+                if (mainEvent instanceof InvoiceViewModel.OpenPdf) {
+                    Intent intent = new Intent(MainActivity.this, PdfPreviewActivity.class);
+                    String fileName = ((InvoiceViewModel.OpenPdf) mainEvent).fileName;
+                    intent.putExtra("PDF_NAME", fileName);
+                    startActivity(intent);
+                } else if (mainEvent instanceof InvoiceViewModel.NavigateToLogin) {
                     //Clear the tokens from RAM
                     ApiClient.getInstance().getTokenManager().clearTokens();
                     //Move the user to the login page
@@ -150,45 +180,10 @@ public class MainActivity extends AppCompatActivity implements InvoiceListAdapte
                     intent.setFlags(FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TASK);
                     startActivity(intent);
                     finish();
-                    viewModel.clearCanAdvanceLogout();
                 }
             }
         });
 
-        viewModel.getCanAdvanceDownload().observe(this, new Observer<Boolean>() {
-            @Override
-            public void onChanged(Boolean aBoolean) {
-
-                if(Boolean.TRUE.equals(aBoolean)){
-
-                    Intent intent = new Intent(MainActivity.this, PdfPreviewActivity.class);
-                    String fileName = viewModel.getFileNameLiveData().getValue();
-                    intent.putExtra("PDF_NAME", fileName);
-                    startActivity(intent);
-                    viewModel.clearCanAdvanceDownload();
-                }
-
-            }
-        });
-
-        viewModel.getErrorMessage().observe(this, new Observer<String>() {
-            @Override
-            public void onChanged(String s) {
-                if(s != null && !s.isEmpty()){
-                    if(errorSnackbar != null)
-                        errorSnackbar.dismiss();
-                    errorSnackbar = Snackbar.make(findViewById(R.id.main), s, Snackbar.LENGTH_INDEFINITE)
-                            .setAnchorView(findViewById(R.id.fabAddInvoice))
-                            .setAction("Incearca din nou", v -> viewModel.retryLastAction());
-                    errorSnackbar.show();
-                }else{
-                    if(errorSnackbar != null) {
-                        errorSnackbar.dismiss();
-                        errorSnackbar = null;
-                    }
-                }
-            }
-        });
 
         takePhotoLauncher = registerForActivityResult(new ActivityResultContracts.TakePicture(), new ActivityResultCallback<Boolean>() {
             @Override
@@ -294,9 +289,7 @@ public class MainActivity extends AppCompatActivity implements InvoiceListAdapte
 
     @Override
     public void onClick(InvoiceSummaryDto invoiceSummaryDto, int position) {
-
         viewModel.downloadInvoice(invoiceSummaryDto.id);
-
     }
 
     @Override
@@ -315,8 +308,6 @@ public class MainActivity extends AppCompatActivity implements InvoiceListAdapte
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         int id = item.getItemId();
         if(id == R.id.menu_deconectare){
-            if(Boolean.TRUE.equals(viewModel.getIsLoading().getValue()))
-                return super.onOptionsItemSelected(item);
             //Logout - the server revokes the refresh token and we move the user to the login page
             //Get refresh token
             String refreshToken = ApiClient.getInstance().getTokenManager().getRefreshToken();
@@ -342,10 +333,27 @@ public class MainActivity extends AppCompatActivity implements InvoiceListAdapte
         return super.onOptionsItemSelected(item);
     }
 
-    //Refresh data when we come back to the activity
+//    //Refresh data when we come back to the activity
+    //Commented out because this will also refresh invoices on screen rotations, defeating the purpose of view model caching
+//    @Override
+//    protected void onResume() {
+//        super.onResume();
+//        viewModel.refreshInvoices();
+//    }
+
+    //Because we put the FLAG_ACTIVITY_CLEAR_TOP | FLAG_ACTIVITY_SINGLE_TOP flags on the intent to reopen the MainActivity from PdfPreviewActivity when we save a new file + invoice summary
+    //Instead of the activity being recreated, we return to the same instance of the activity that was left in the stack
+    //And we are also handed the intent with which the activity was opened
     @Override
-    protected void onResume() {
-        super.onResume();
-        viewModel.refreshInvoices();
+    protected void onNewIntent(@NonNull Intent intent) {
+        //The intent from PdfPreviewActivity will have an extra that will tell use if a new summary was added - if it does not exist, a new summary was not added, an already existing summary was only visualized
+        super.onNewIntent(intent);
+        //getIntent() inside an Activity still returns the original Intent that first created MainActivity unless we overwrite it with setIntent(intent)
+        setIntent(intent);
+        if(intent.getBooleanExtra("NEW_SUMMARY", false)){
+            intent.removeExtra("NEW_SUMMARY");
+            //If the extra is true => new summary added => refresh summaries - this replaces refreshing in onResume
+            viewModel.refreshInvoices();
+        }
     }
 }
