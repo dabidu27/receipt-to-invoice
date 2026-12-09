@@ -19,7 +19,10 @@ import java.util.List;
 public class InvoiceViewModel extends ViewModel {
 
     //One-off events that should not be repetead on screen rotation
-
+    //These events basically replace the earlier used canAdvance flags - for example, the OpenPdf event replaces the canAdvanceDownload flag - this flag told the activity that it can prepare to download the pdf and then open the pdf preview activity to render it - the event does the same thing
+    //Same for the logout (navigate to login) event and canAdvanceLogout flag - canAdvanceLogout meant we could navigate to login, the event tells us the same thing
+    //Instead of letting the activity know an event took/has to take place through the flags, we write it as a class and wrap inside the data the event needs (like the fileName for the opening the PDFPreview activity - OpenPdf event)
+    //The consume event mechanism means we do not need to clear the flag, like we use to do - for more explanations look in MainEvent
     public static class OpenPdf extends MainEvent{ //Moving to the preview to see the PDF
         public final String fileName;
         public OpenPdf(String fileName){
@@ -46,8 +49,6 @@ public class InvoiceViewModel extends ViewModel {
     private List<InvoiceSummaryDto> currentInvoices(){
         return invoiceUiState.getValue().invoices == null ? null : new ArrayList<>(invoiceUiState.getValue().invoices);
     }
-    private final MutableLiveData<String> canAdvanceLogout = new MutableLiveData<>();
-
     private Runnable lastAction; //For retry on error snackbar
 
     public InvoiceViewModel() {
