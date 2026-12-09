@@ -16,6 +16,7 @@ import com.example.receipt_to_invoice.R;
 import com.example.receipt_to_invoice.data.api.ApiClient;
 import com.example.receipt_to_invoice.data.model.LoginRequestDTO;
 import com.example.receipt_to_invoice.data.model.LoginResponseDTO;
+import com.example.receipt_to_invoice.ui.uistate.AuthUiState;
 import com.example.receipt_to_invoice.viewmodel.AuthViewModel;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textfield.TextInputEditText;
@@ -46,53 +47,53 @@ public class LoginActivity extends AppCompatActivity {
         etPassword = findViewById(R.id.etLoginPassword);
         btnLogin = findViewById(R.id.btnLogin);
 
-        viewModel = new ViewModelProvider(this).get(AuthViewModel.class);
-        viewModel.getIsLoading().observe(this, new Observer<Boolean>() {
-            @Override
-            public void onChanged(Boolean aBoolean) {
-                btnLogin.setEnabled(!Boolean.TRUE.equals(aBoolean));
-            }
-        });
+        String prefilledEmail = getIntent().getStringExtra(EXTRA_EMAIL);
+        if(prefilledEmail != null && !prefilledEmail.isEmpty()){
+            etEmail.setText(prefilledEmail);
+            etPassword.requestFocus();
+        }
 
-        viewModel.getErrorMessage().observe(this, new Observer<String>() {
+        viewModel = new ViewModelProvider(this).get(AuthViewModel.class);
+
+        viewModel.getAuthUiState().observe(this, new Observer<AuthUiState>() {
             @Override
-            public void onChanged(String s) {
-                if(s != null && !s.isEmpty()){
+            public void onChanged(AuthUiState authUiState) {
+                if(authUiState.status == AuthUiState.STATUS.IDLE){
+                    btnLogin.setEnabled(true);
+                }else if (authUiState.status == AuthUiState.STATUS.LOADING){
+                    btnLogin.setEnabled(false);
+                    //Clear the old snackbar if we retry
+                    if (errorSnackbar != null) {
+                        errorSnackbar.dismiss();
+                        errorSnackbar = null;
+                    }
+                }else if (authUiState.status == AuthUiState.STATUS.ERROR){
                     if(errorSnackbar != null)
                         errorSnackbar.dismiss();
-                    errorSnackbar = Snackbar.make(findViewById(R.id.main), s, Snackbar.LENGTH_INDEFINITE)
+                    errorSnackbar = Snackbar.make(findViewById(R.id.main), authUiState.errorMessage, Snackbar.LENGTH_INDEFINITE)
                             .setAnchorView(btnLogin)
                             .setAction("Incearca din nou", v -> {
                                 LoginActivity.this.tryLogin();
                             });
                     errorSnackbar.show();
-                }else{
-                    if(errorSnackbar != null) {
-                        errorSnackbar.dismiss();
-                        errorSnackbar = null;
-                    }
-                }
-            }
-        });
+                    btnLogin.setEnabled(true);
 
-        viewModel.getCanAdvanceLogin().observe(this, new Observer<LoginResponseDTO>() {
-            @Override
-            public void onChanged(LoginResponseDTO loginResponseDTO) {
-                if(loginResponseDTO == null)
-                    return;
-                String accessToken = loginResponseDTO.getAccessToken();
-                String refreshToken = loginResponseDTO.getRefreshToken();
-                //Save the tokens
-                ApiClient.getInstance().getTokenManager().saveTokens(accessToken, refreshToken);
-                Intent intent = new Intent(LoginActivity.this, MainActivity.class);
-                finish();
-                startActivity(intent);
-                viewModel.clearCanAdvanceLogin();
+                }else if(authUiState.status == AuthUiState.STATUS.SUCCESS){
+                    Intent intent = new Intent(LoginActivity.this, MainActivity.class);
+                    finish();
+                    startActivity(intent);
+                }
             }
         });
 
         btnLogin.setOnClickListener(v -> {
             tryLogin();
+        });
+
+        findViewById(R.id.btnGoToRegister).setOnClickListener(v -> {
+            Intent intent = new Intent(this, RegisterActivity.class);
+            startActivity(intent);
+            finish();
         });
 
     }

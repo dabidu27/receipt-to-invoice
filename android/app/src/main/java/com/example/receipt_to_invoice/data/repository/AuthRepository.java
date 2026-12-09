@@ -20,7 +20,7 @@ public class AuthRepository {
     }
 
     public interface LoginCallback{
-        void onSuccess(LoginResponseDTO loginResponse);
+        void onSuccess();
         void onError(String error);
     }
 
@@ -63,13 +63,17 @@ public class AuthRepository {
 
     public void login(LoginRequestDTO loginRequestDTO, LoginCallback loginCallback){
 
-        ApiClient.getInstance().getInvoiceSummaryApi().login(loginRequestDTO).enqueue(new Callback<LoginResponseDTO>() {
+        ApiClient.getInstance().getInvoiceSummaryApi().login(loginRequestDTO).enqueue(new Callback<>() {
             @Override
             public void onResponse(Call<LoginResponseDTO> call, Response<LoginResponseDTO> response) {
                 if(response.isSuccessful() && response.body() != null){
                     LoginResponseDTO body = response.body();
+                    //Save the tokens
+                    String accessToken = body.getAccessToken();
+                    String refreshToken = body.getRefreshToken();
+                    ApiClient.getInstance().getTokenManager().saveTokens(accessToken, refreshToken);
                     if(loginCallback != null)
-                        loginCallback.onSuccess(body);
+                        loginCallback.onSuccess();
                 }else{
                     if(loginCallback != null)
                         loginCallback.onError("Server error: " + response.code());

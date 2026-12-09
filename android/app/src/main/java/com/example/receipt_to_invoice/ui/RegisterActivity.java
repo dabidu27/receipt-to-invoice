@@ -17,6 +17,7 @@ import com.example.receipt_to_invoice.R;
 import com.example.receipt_to_invoice.data.api.ApiClient;
 import com.example.receipt_to_invoice.data.model.RegisterRequestDTO;
 import com.example.receipt_to_invoice.data.model.RegisterResponseDTO;
+import com.example.receipt_to_invoice.ui.uistate.AuthUiState;
 import com.example.receipt_to_invoice.viewmodel.AuthViewModel;
 import com.example.receipt_to_invoice.viewmodel.InvoiceViewModel;
 import com.google.android.material.button.MaterialButton;
@@ -78,44 +79,40 @@ public class RegisterActivity extends AppCompatActivity {
         }
 
         viewModel = new ViewModelProvider(this).get(AuthViewModel.class);
-        viewModel.getIsLoading().observe(this, new Observer<Boolean>() {
+        viewModel.getAuthUiState().observe(this, new Observer<AuthUiState>() {
             @Override
-            public void onChanged(Boolean aBoolean) {
-                btnRegister.setEnabled(!Boolean.TRUE.equals(aBoolean));
-            }
-        });
-
-        viewModel.getErrorMessage().observe(this, new Observer<String>() {
-            @Override
-            public void onChanged(String s) {
-                if(s != null && !s.isEmpty()){
+            public void onChanged(AuthUiState authUiState) {
+                if(authUiState.status == AuthUiState.STATUS.IDLE){
+                    btnRegister.setEnabled(true);
+                    if(errorSnackbar != null) {
+                        errorSnackbar.dismiss();
+                        errorSnackbar = null;
+                    }
+                }else if (authUiState.status == AuthUiState.STATUS.LOADING){
+                    btnRegister.setEnabled(false);
+                    //Clear the old snackbar if we retry
+                    if (errorSnackbar != null) {
+                        errorSnackbar.dismiss();
+                        errorSnackbar = null;
+                    }
+                }else if (authUiState.status == AuthUiState.STATUS.ERROR){
                     if(errorSnackbar != null)
                         errorSnackbar.dismiss();
-                    errorSnackbar = Snackbar.make(findViewById(R.id.main), s, Snackbar.LENGTH_INDEFINITE)
+                    errorSnackbar = Snackbar.make(findViewById(R.id.main), authUiState.errorMessage, Snackbar.LENGTH_INDEFINITE)
                             .setAnchorView(btnRegister)
                             .setAction("Incearca din nou", v -> {
                                 RegisterActivity.this.tryRegister();
                             });
                     errorSnackbar.show();
-                }else{
-                    if(errorSnackbar != null) {
-                        errorSnackbar.dismiss();
-                        errorSnackbar = null;
+                    btnRegister.setEnabled(true);
+                }else if(authUiState.status == AuthUiState.STATUS.SUCCESS){
+                    if(authUiState.registerResponse != null){
+                        //Go to login - prefill email
+                        Intent intent = new Intent(RegisterActivity.this, LoginActivity.class);
+                        intent.putExtra(LoginActivity.EXTRA_EMAIL, authUiState.registerResponse.getEmail());
+                        startActivity(intent);
+                        finish(); //remove the register activity from the stack so the user cannot go back to this
                     }
-                }
-            }
-        });
-
-        viewModel.getCanAdvance().observe(this, new Observer<RegisterResponseDTO>() {
-            @Override
-            public void onChanged(RegisterResponseDTO registerResponseDTO) {
-                if(registerResponseDTO != null){
-                    //Go to login - prefill email
-                    Intent intent = new Intent(RegisterActivity.this, LoginActivity.class);
-                    intent.putExtra(LoginActivity.EXTRA_EMAIL, registerResponseDTO.getEmail());
-                    startActivity(intent);
-                    finish(); //remove the register activity from the stack so the user cannot go back to this
-                    viewModel.clearCanAdvance();
                 }
             }
         });
