@@ -3,6 +3,9 @@ package ro.receipt.backend.service;
 import jakarta.transaction.Transactional;
 import org.slf4j.LoggerFactory;
 import org.slf4j.Logger;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -29,10 +32,14 @@ public class SummaryService {
         this.storageClient = storageClient;
     }
 
+    @Cacheable(value = "invoiceSummaries", key="#firmId")
     public List<Summary> getAllSummaries(Long firmId){
         return summaryRepository.findAllByFirmIdOrderByCreatedAtDesc(firmId);
     }
 
+    @Caching(evict = {
+            @CacheEvict(value="invoiceSummaries", key="#firmId"),
+            @CacheEvict(value="invoicePdfs", key = "#firmId + ':' + #id")}) //when we delete a summary, we delete both the summary and the associated stored file, so we evict both caches
     @Transactional
     public Summary deleteSummary(Long id, Long firmId){
         Summary summary = summaryRepository.findByIdAndFirmId(id, firmId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));

@@ -2,6 +2,10 @@ package ro.receipt.backend.service;
 
 import com.openhtmltopdf.outputdevice.helper.BaseRendererBuilder;
 import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -58,7 +62,9 @@ public class InvoiceService {
 
     private final StorageClient storageClient;
 
-    public InvoiceService(AnafClient anafClient, FirmRepository firmRepository, TemplateEngine templateEngine, JdbcTemplate jdbc, TransactionTemplate tx, SummaryRepository summaryRepository, ObjectMapper objectMapper, StorageClient storageClient) {
+    private final CacheManager cacheManager;
+
+    public InvoiceService(AnafClient anafClient, FirmRepository firmRepository, TemplateEngine templateEngine, JdbcTemplate jdbc, TransactionTemplate tx, SummaryRepository summaryRepository, ObjectMapper objectMapper, StorageClient storageClient, CacheManager cacheManager) {
         this.anafClient = anafClient;
         this.firmRepository = firmRepository;
         this.templateEngine = templateEngine;
@@ -67,8 +73,10 @@ public class InvoiceService {
         this.summaryRepository = summaryRepository;
         this.objectMapper = objectMapper;
         this.storageClient = storageClient;
+        this.cacheManager = cacheManager;
     }
 
+    @CacheEvict(value="invoiceSummaries", key="#firmId", condition = "!#preview")
     public PdfDto generateInvoice(InvoiceRequestDto previewRequest, long firmId, boolean preview, UUID idempotencyKey){
 
         if (!preview && idempotencyKey == null) {
@@ -82,7 +90,19 @@ public class InvoiceService {
                 //return the file from supabase storage
                 String existingFileName = Paths.get(existingSummary.getPdfPath()).getFileName().toString();
                 //return new GeneratedPdf(existingFileName, existingBytes);
-                return null;
+                //return this.downloadPdf(existingSummary.getId(), firmId); //The downloadPdf method is cacheable, so we can get a cache hit if we use it instead of using the service repository to download the file again
+                //But, SpringBoot does not allow Cacheable do be triggered on method calls across the same class/bean
+                //Instead, we injected and we use CacheManager, to get manual access to the cache
+                Cache cache = cacheManager.getCache("invoicePdfs");
+                PdfDto cachedPdf = cache != null ? cache.get(firmId + ":" + existingSummary.getId(), PdfDto.class) : null;
+                if(cachedPdf != null){
+                    return  cachedPdf;
+                }
+
+                //If cachedPdf == null => cache miss, download and save to cache
+                PdfDto downloaded = downloadPdf(existingSummary.getId(), firmId);
+                if (cache != null) cache.put(firmId + ":" + existingSummary.getId(), downloaded);
+                return downloaded;
             }
         }
 
@@ -175,13 +195,26 @@ public class InvoiceService {
                 rawName += "_preview";
             String safeFileName = rawName.replaceAll("[^a-zA-Z0-9._-]", "_") + ".pdf";
 
+            PdfDto pdfDto = new PdfDto(pdfBytes, safeFileName);
+
             //if this isn't a preview, also save the pdf to storage
             if(!preview){
                 String filePath = storageClient.uploadFile(safeFileName, pdfBytes);
                 //And save the path to the summary inside the table
                 jdbc.update("update invoices set pdf_path = ? where firm_id=? and idempotency_key=?", filePath, firmId, idempotencyKey);
+
+                //Get the summaryId
+                summaryRepository.findByFirmIdAndIdempotencyKey(firmId, idempotencyKey)
+                        .ifPresent(saved -> {
+                            //If we find the summaryId, manually write the file to cache, because SpringBoot does not trigger @Cacheable for same-bean calls
+                            Cache pdfCache = cacheManager.getCache("invoicePdfs");
+                            if (pdfCache != null) {
+                                pdfCache.put(firmId + ":" + saved.getId(), pdfDto);
+                            }
+                        });
             }
-            return new PdfDto(pdfBytes, safeFileName);
+
+            return pdfDto;
 
         }catch (IOException e){
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR);
@@ -254,6 +287,7 @@ public class InvoiceService {
         return v.setScale(2, RoundingMode.HALF_UP).toPlainString();
     }
 
+    @Cacheable(value="invoicePdfs", key="#firmId + ':' + #id")
     public PdfDto downloadPdf(Long id, Long firmId){
 
         Summary summary = summaryRepository.findByIdAndFirmId(id, firmId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
