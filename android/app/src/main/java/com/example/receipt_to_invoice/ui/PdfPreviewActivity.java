@@ -15,6 +15,7 @@ import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.provider.MediaStore;
 import android.util.Log;
+import android.view.View;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.Toast;
@@ -29,6 +30,7 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.example.receipt_to_invoice.R;
 import com.example.receipt_to_invoice.data.model.ReceiptDataDto;
+import com.example.receipt_to_invoice.ui.uistate.PreviewUiState;
 import com.example.receipt_to_invoice.viewmodel.PreviewViewModel;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.mlkit.vision.common.InputImage;
@@ -88,88 +90,56 @@ public class PdfPreviewActivity extends AppCompatActivity {
         if(receiptData != null) //will be null if we enter the activity throw a row click, to download an existing file
             this.receiptDataDto = ReceiptDataDto.from(receiptData);
 
-        viewModel.getIsLoading().observe(this, new Observer<Boolean>() {
+        viewModel.getPreviewUiState().observe(this, new Observer<PreviewUiState>() {
             @Override
-            public void onChanged(Boolean aBoolean) {
-                saveButton.setEnabled(!aBoolean);
-            }
-        });
-
-        viewModel.getErrorMessage().observe(this, new Observer<String>() {
-            @Override
-            public void onChanged(String s) {
-                if(s != null && !s.isEmpty()){
+            public void onChanged(PreviewUiState previewUiState) {
+                if(previewUiState.status == PreviewUiState.STATUS.LOADING){
+                    if(errorSnackbar != null) {
+                        errorSnackbar.dismiss();
+                        errorSnackbar = null;
+                    }
+                    saveButton.setEnabled(false);
+                }else if (previewUiState.status == PreviewUiState.STATUS.ERROR){
                     if(errorSnackbar != null)
                         errorSnackbar.dismiss();
-                    errorSnackbar = Snackbar.make(findViewById(R.id.main), s, Snackbar.LENGTH_INDEFINITE)
+                    errorSnackbar = Snackbar.make(findViewById(R.id.main), previewUiState.errorMessage, Snackbar.LENGTH_INDEFINITE)
                             .setAnchorView(saveButton)
                             .setAction("Incearca din nou", v -> {
                                 viewModel.retryLastAction();
                             });
                     errorSnackbar.show();
-                }else{
+                    saveButton.setEnabled(true);
+                }else if(previewUiState.status == PreviewUiState.STATUS.SUCCESS){
                     if(errorSnackbar != null) {
                         errorSnackbar.dismiss();
                         errorSnackbar = null;
                     }
+                    saveButton.setEnabled(true);
+                }
+
+                if(previewUiState.pdfToRender != null){ //We render a PDF whenever it is present, meaning this covers both success and loading with data
+
+                    executor.execute(() -> {
+                        pdfFile = previewUiState.pdfToRender;
+                        renderPdf(pdfFile);
+                    });
+
                 }
             }
         });
 
-        viewModel.getCanRender().observe(this, new Observer<Boolean>() {//When the PDF was succesfully downloaded, we render it
-            @Override
-            public void onChanged(Boolean aBoolean) {
-                if (!Boolean.TRUE.equals(aBoolean)) return;
+        viewModel.getEvents().observe(this, event -> {
 
-                executor.execute(() -> {
+            if(!event.consume())
+                return;
 
-                    pdfFile = viewModel.getPreviewPdf().getValue();
-                    if (pdfFile == null) return;
-                    try(ParcelFileDescriptor parcelFileDescriptor = ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY);
-                        PdfRenderer pdf = new PdfRenderer(parcelFileDescriptor);
-                        PdfRenderer.Page firstPage = pdf.openPage(0)){
+            if(event instanceof PreviewViewModel.Save){
 
-                        //ImageView uses a Bitmap, so we convert PdfRenderer.page to a Bitmap, with the render method, in to an empty bitmap
 
-                        //Empty bitmap
-                        int width = 1200;                                     //fixed width keeps memory bounded
-                        int height = width * firstPage.getHeight() / firstPage.getWidth();  //keep the page proportions
-                        Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-                        bitmap.eraseColor(Color.WHITE); //PDFs render onto transparent
-                        //Render the first page onto this bitmap
-                        firstPage.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+                File file = ((PreviewViewModel.Save) event).finalPdf;
+                String fileName = ((PreviewViewModel.Save) event).filename;
 
-                        //Now, the bitmap has the content we want, so we display it inside the image view
-                        mainHandler.post(() -> {
-                            if (isFinishing() || isDestroyed()) return;
-                            ImageView pageView = findViewById(R.id.pageView);
-                            pageView.setImageBitmap(bitmap);
-                            viewModel.clearCanRender();
-                        });
-
-                    }catch (IOException e){
-                        mainHandler.post(() -> {
-                            //if (isFinishing() || isDestroyed()) return;
-                            //Toast.makeText(PdfPreviewActivity.this, getString(R.string.failed_to_render_pdf, e.getMessage()), Toast.LENGTH_SHORT).show();
-                            viewModel.clearCanRender();
-                        });
-                    }
-
-                });
-            }
-        });
-
-        viewModel.getCanAdvance().observe(this, new Observer<Boolean>() {
-            @Override
-            public void onChanged(Boolean aBoolean) {
-                if (Boolean.TRUE.equals(aBoolean)) {
-                    viewModel.clearCanAdvance();
-
-                    File file = viewModel.getFinalPdf().getValue();
-                    String fileName = viewModel.getFinalFileName().getValue();
-
-                    executor.execute(() -> savePdfToDownloads(file, fileName));
-                }
+                executor.execute(() -> savePdfToDownloads(file, fileName));
             }
         });
 
@@ -178,35 +148,7 @@ public class PdfPreviewActivity extends AppCompatActivity {
         }else if (getIntent().getStringExtra("PDF_NAME") != null){
             executor.execute(() -> {
                 File pdfFile = new File(getCacheDir(), getIntent().getStringExtra("PDF_NAME"));
-                if(pdfFile.exists()){
-                        try(ParcelFileDescriptor parcelFileDescriptor = ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY);
-                        PdfRenderer pdf = new PdfRenderer(parcelFileDescriptor);
-                        PdfRenderer.Page firstPage = pdf.openPage(0)){
-
-                        //ImageView uses a Bitmap, so we convert PdfRenderer.page to a Bitmap, with the render method, into an empty bitmap
-
-                        //Empty bitmap
-                        int width = 1200;                                     //fixed width keeps memory bounded
-                        int height = width * firstPage.getHeight() / firstPage.getWidth();  //keep the page proportions
-                        Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-                        bitmap.eraseColor(Color.WHITE); //PDFs render onto transparent
-                        //Render the first page onto this bitmap
-                        firstPage.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
-
-                        //Now, the bitmap has the content we want, so we display it inside the image view
-                        mainHandler.post(() -> {
-                            if (isFinishing() || isDestroyed()) return;
-                            ImageView pageView = findViewById(R.id.pageView);
-                            pageView.setImageBitmap(bitmap);
-                        });
-
-                    }catch (IOException e){
-                        mainHandler.post(() -> {
-                            if (isFinishing() || isDestroyed()) return;
-                            Toast.makeText(PdfPreviewActivity.this, getString(R.string.failed_to_render_pdf, e.getMessage()), Toast.LENGTH_SHORT).show();
-                        });
-                    }
-                }
+                renderPdf(pdfFile);
             });
         }
 
@@ -334,8 +276,13 @@ public class PdfPreviewActivity extends AppCompatActivity {
         } catch (IOException e) {
             // In case of an error, we delete the half-written file
             contentResolver.delete(uri, null, null);
-            mainHandler.post(() -> Toast.makeText(PdfPreviewActivity.this,
-                    getString(R.string.save_failed_with_error, e.getMessage()), Toast.LENGTH_SHORT).show());
+            mainHandler.post(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                Snackbar.make(findViewById(R.id.main), getString(R.string.save_failed_with_error, e.getMessage()), Snackbar.LENGTH_INDEFINITE)
+                        .setAnchorView(saveButton)
+                        .setAction("Incearca din nou", v -> executor.execute(() -> savePdfToDownloads(file, fileName))) //retry also on background thread
+                        .show();
+            });
         }
     }
 
@@ -357,12 +304,52 @@ public class PdfPreviewActivity extends AppCompatActivity {
             Log.e(TAG, getString(R.string.failed_to_copy_to_cache, name), e);
             mainHandler.post(() -> {
                 if (isFinishing() || isDestroyed()) return;
-                Toast.makeText(PdfPreviewActivity.this, getString(R.string.error_loading_asset, e.getMessage()), Toast.LENGTH_SHORT).show();
+                Snackbar.make(findViewById(R.id.main), getString(R.string.error_loading_asset, e.getMessage()), Toast.LENGTH_SHORT)
+                        .setAnchorView(saveButton)
+                        .setAction("Incearca din nou", v -> copyToCache(pdfBytes, name))
+                        .show();
             });
         }
 
         //now, the out File variable has the contents of our file in it, so we return it for use
         return out;
+    }
+
+    private void renderPdf(File pdfFile){
+
+        if(pdfFile.exists()){
+            try(ParcelFileDescriptor parcelFileDescriptor = ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY);
+                PdfRenderer pdf = new PdfRenderer(parcelFileDescriptor);
+                PdfRenderer.Page firstPage = pdf.openPage(0)){
+
+                //ImageView uses a Bitmap, so we convert PdfRenderer.page to a Bitmap, with the render method, into an empty bitmap
+
+                //Empty bitmap
+                int width = 1200;                                     //fixed width keeps memory bounded
+                int height = width * firstPage.getHeight() / firstPage.getWidth();  //keep the page proportions
+                Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+                bitmap.eraseColor(Color.WHITE); //PDFs render onto transparent
+                //Render the first page onto this bitmap
+                firstPage.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+
+                //Now, the bitmap has the content we want, so we display it inside the image view
+                mainHandler.post(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    ImageView pageView = findViewById(R.id.pageView);
+                    pageView.setImageBitmap(bitmap);
+                });
+
+            }catch (IOException e){
+                mainHandler.post(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    Snackbar.make(findViewById(R.id.main), getString(R.string.failed_to_render_pdf, e.getMessage()), Snackbar.LENGTH_INDEFINITE)
+                            .setAnchorView(saveButton)
+                            .setAction("Incearca din nou", v -> executor.execute(() -> renderPdf(pdfFile))) //retry also on background thread
+                            .show();
+                });
+            }
+        }
+
     }
 
     @Override

@@ -6,21 +6,37 @@ import androidx.lifecycle.ViewModel;
 
 import com.example.receipt_to_invoice.data.model.ReceiptDataDto;
 import com.example.receipt_to_invoice.data.repository.PreviewRepository;
+import com.example.receipt_to_invoice.ui.uistate.MainEvent;
+import com.example.receipt_to_invoice.ui.uistate.PreviewUiState;
 
 import java.io.File;
 import java.util.UUID;
 
 public class PreviewViewModel extends ViewModel {
 
-    private MutableLiveData<File> previewPdf = new MutableLiveData<>();
+    public static class Save extends MainEvent{
 
-    private MutableLiveData<File> finalPdf = new MutableLiveData<>();
-    private MutableLiveData<String> finalFileName = new MutableLiveData<>();
+        public File finalPdf;
+        public String filename;
+
+        public Save(File finalPdf, String filename){
+            this.finalPdf = finalPdf;
+            this.filename = filename;
+        }
+    }
+
+    private MutableLiveData<PreviewUiState> previewUiState = new MutableLiveData<>(PreviewUiState.idle());
+    private MutableLiveData<MainEvent> events = new MutableLiveData<>();
+
+    public LiveData<MainEvent> getEvents() {
+        return events;
+    }
+
+    public LiveData<PreviewUiState> getPreviewUiState() {
+        return previewUiState;
+    }
 
     private MutableLiveData<UUID> idempotencyKey = new MutableLiveData<>();
-
-    private MutableLiveData<Boolean> isLoading = new MutableLiveData<>(false);
-    private MutableLiveData<String> errorMessage = new MutableLiveData<>();
 
     private final PreviewRepository previewRepository = PreviewRepository.getInstance();
 
@@ -31,70 +47,31 @@ public class PreviewViewModel extends ViewModel {
             lastAction.run();
     }
 
-    private MutableLiveData<Boolean> canRender = new MutableLiveData<>(false);
-
-    public LiveData<Boolean> getCanRender() {
-        return canRender;
-    }
-
-    public LiveData<String> getErrorMessage() {
-        return errorMessage;
-    }
-
-    public LiveData<Boolean> getIsLoading() {
-        return isLoading;
-    }
-
-    public void clearCanRender(){
-        canRender.setValue(false);
-    }
-
-    public MutableLiveData<Boolean> canAdvance = new MutableLiveData<>(false);
-    public LiveData<Boolean> getCanAdvance(){
-        return canAdvance;
-    }
-
-
-    public void clearCanAdvance(){
-        canAdvance.setValue(false);
+    private File getCurrentPdf() {
+        PreviewUiState state = previewUiState.getValue();
+        return state != null ? state.pdfToRender : null;
     }
 
     public PreviewViewModel(){
         idempotencyKey.setValue(UUID.randomUUID());
     }
 
-    public LiveData<File> getPreviewPdf(){
-        return previewPdf;
-    }
-
-    public LiveData<File> getFinalPdf(){
-        return finalPdf;
-    }
-
-    public LiveData<String> getFinalFileName(){
-        return finalFileName;
-    }
-
     public void getPreview(ReceiptDataDto receiptData){
 
         lastAction = () -> getPreview(receiptData);
 
-        isLoading.setValue(true);
-        errorMessage.setValue(null);
+        previewUiState.setValue(PreviewUiState.loading());
 
         previewRepository.getPreview(receiptData, new PreviewRepository.PreviewCallback() {
             @Override
             public void onSuccess(File file) {
-                isLoading.postValue(false);
-                previewPdf.postValue(file);
-                canRender.postValue(true);
+                previewUiState.postValue(PreviewUiState.success(file));
                 lastAction = null;
             }
 
             @Override
             public void onError(String message) {
-                isLoading.postValue(false);
-                errorMessage.postValue(message);
+                previewUiState.postValue(PreviewUiState.error(message));
             }
         });
     }
@@ -102,24 +79,22 @@ public class PreviewViewModel extends ViewModel {
     public void getFinal(ReceiptDataDto receiptData){
 
         lastAction = () -> getFinal(receiptData);
-        isLoading.setValue(true);
-        errorMessage.setValue(null);
+
+        previewUiState.setValue(PreviewUiState.loadingWithData(getCurrentPdf()));
 
         previewRepository.getFinal(receiptData, idempotencyKey.getValue(), new PreviewRepository.FinalCallback() {
 
             @Override
             public void onSuccess(File file, String fileName) {
-                isLoading.postValue(false);
-                finalPdf.postValue(file);
-                finalFileName.postValue(fileName);
-                canAdvance.postValue(true);
+                previewUiState.postValue(PreviewUiState.success(file));
+                Save saveEvent = new Save(file, fileName);
+                events.postValue(saveEvent);
                 lastAction = null;
             }
 
             @Override
             public void onError(String message) {
-                isLoading.postValue(false);
-                errorMessage.postValue(message);
+                previewUiState.postValue(PreviewUiState.error(message));
             }
         });
     }

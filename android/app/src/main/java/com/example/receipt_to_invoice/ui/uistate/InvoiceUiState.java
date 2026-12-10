@@ -34,6 +34,4 @@ public class InvoiceUiState {
     public static InvoiceUiState success(List<InvoiceSummaryDto> invoices){
         return new InvoiceUiState(STATUS.SUCCESS, invoices, null);
     }
-
-
 }

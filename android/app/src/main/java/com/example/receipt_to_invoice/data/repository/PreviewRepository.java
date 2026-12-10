@@ -65,10 +65,11 @@ public class PreviewRepository {
                             BufferedInputStream bis = new BufferedInputStream(is);  //Get the bytestream
                             FileOutputStream fos = new FileOutputStream(tempPdf)){ //Open a stream to the file
 
+                            byte[] buffer = new byte[8192];
                             int bytesRead;
-                            while((bytesRead = bis.read()) != -1)
-                                fos.write(bytesRead);
-                            fos.flush();
+                            while ((bytesRead = bis.read(buffer)) != -1) {
+                                fos.write(buffer, 0, bytesRead);
+                            }
 
                             if(previewCallback != null){
                                 previewCallback.onSuccess(tempPdf);

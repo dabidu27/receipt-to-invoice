@@ -108,14 +108,14 @@ public class InvoiceViewModel extends ViewModel {
         repository.downloadInvoice(id, new InvoiceRepository.DownloadCallback() {
             @Override
             public void onSuccess(String fileName) {
-                invoiceUiState.setValue(InvoiceUiState.success(currentInvoices));
-                events.setValue(new OpenPdf(fileName));
+                invoiceUiState.postValue(InvoiceUiState.success(currentInvoices));
+                events.postValue(new OpenPdf(fileName));
                 lastAction = null;
             }
 
             @Override
             public void onError(String message) {
-                invoiceUiState.setValue(InvoiceUiState.error(message));
+                invoiceUiState.postValue(InvoiceUiState.error(message));
             }
         });
 
