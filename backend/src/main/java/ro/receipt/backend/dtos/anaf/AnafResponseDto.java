@@ -39,14 +39,19 @@ public record AnafResponseDto(Integer cod, String message, List<FoundCompany> fo
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record FoundCompany(@JsonProperty("date_generale") GeneralData generalData,
                                @JsonProperty("inregistrare_scop_Tva") VatRegistration vatRegistration,
-                               @JsonProperty("stare_inactiv") InactiveStatus inactiveStatus){} //Override the JSON field name
+                               @JsonProperty("stare_inactiv") InactiveStatus inactiveStatus,
+                               @JsonProperty("adresa_sediu_social") HeadquartersAddress headquartersAddress){} //Override the JSON field name
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record GeneralData(Long cui, String denumire, String adresa, String nrRegCom, @JsonProperty("statusRO_e_Factura") Boolean eInvoiceRegistered){}
+    public record GeneralData(Long cui, String denumire, String adresa, String nrRegCom, String telefon, @JsonProperty("statusRO_e_Factura") Boolean eInvoiceRegistered){}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record VatRegistration(@JsonProperty("scpTVA") Boolean vatRegistered){}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record InactiveStatus(@JsonProperty("statusInactivi") Boolean inactive){}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record HeadquartersAddress(@JsonProperty("sdenumire_Judet") String county,
+                                      @JsonProperty("sdenumire_Localitate") String city){}
 }

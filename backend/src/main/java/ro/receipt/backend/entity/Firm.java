@@ -19,6 +19,8 @@ public class Firm {
     private String address;
     private String iban;
     private String invoiceSeries;
+    private String county;
+    private String phone;
 
     //Auto-generated with now() by the db
     @Column(updatable = false, insertable = false)
@@ -26,7 +28,7 @@ public class Firm {
 
     public Firm(){}
 
-    public Firm(String email, String passwordHash, String name, String cui, String regNumber, String address, String iban, String invoiceSeries) {
+    public Firm(String email, String passwordHash, String name, String cui, String regNumber, String address, String iban, String invoiceSeries, String county, String phone) {
         this.email = email;
         this.passwordHash = passwordHash;
         this.name = name;
@@ -35,6 +37,8 @@ public class Firm {
         this.address = address;
         this.iban = iban;
         this.invoiceSeries = invoiceSeries;
+        this.county = county;
+        this.phone = phone;
     }
 
     public Long getId(){
@@ -71,5 +75,13 @@ public class Firm {
 
     public String getInvoiceSeries() {
         return invoiceSeries;
+    }
+
+    public String getCounty() {
+        return county;
+    }
+
+    public String getPhone() {
+        return phone;
     }
 }

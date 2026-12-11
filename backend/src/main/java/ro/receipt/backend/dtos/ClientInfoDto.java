@@ -7,4 +7,6 @@ public record ClientInfoDto(
         String regNumber,
         boolean vatRegistered,
         boolean active,
-        boolean eInvoiceRegistered) {}
+        boolean eInvoiceRegistered,
+        String county,
+        String phone) {}

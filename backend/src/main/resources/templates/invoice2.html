@@ -14,7 +14,7 @@
     }
 
     body {
-      font-family: 'Noto Sans', Arial, sans-serif;
+      font-family: 'Noto Sans', sans-serif;
       font-size: 9pt;
       color: #000000;
       margin: 0;
@@ -47,7 +47,7 @@
 
     /* Document Title and Series/Number/Date */
     .doc-title {
-      font-family: 'Times New Roman', Times, serif;
+      font-family: 'Noto Sans', sans-serif;
       font-size: 13.5pt;
       font-weight: bold;
       text-align: center;
@@ -128,9 +128,7 @@
       font-size: 8.8pt;
     }
 
-    /* Empty Body Area with Continuous Vertical Lines + Bottom Disclaimer */
     .body-spacer-row td {
-      height: 138mm;
       vertical-align: bottom;
       padding: 4px 5px;
     }
@@ -238,23 +236,23 @@
     <td class="party-left">
       <div>Furnizor : <span th:text="${v.seller().name}">SC INTEROIL SRL</span></div>
       <div>C.I.F. : <span th:text="${v.seller().cui}">RO11997009</span></div>
-      <div>Nr ord reg com : <span th:text="${v.seller().regNumber}">J17/504/1999</span></div>
+      <div>Nr ord reg com : <span th:text="${v.seller().regNumber != null and !#strings.isEmpty(v.seller().regNumber) ? v.seller().regNumber : '-'}">-</span></div>
       <div>Sediul : <span th:text="${v.seller().address}">Str.Nicolae Mantu nr. 30</span></div>
-      <div>Judet : -</div>
-      <div th:if="${v.seller().iban != null}">Cont : <span th:text="${v.seller().iban}">RO41 RNCB 0141 0328 4583 0001</span></div>
+      <div>Judet : <span th:text="${v.seller().county != null and !#strings.isEmpty(v.seller().county) ? v.seller().county : '-'}">-</span></div>
+      <div>Cont : <span th:text="${v.seller().iban != null and !#strings.isEmpty(v.seller().iban) ? v.seller().iban : '-'}">-</span></div>
       <div>Banca : -</div>
       <div>Capital Social : -</div>
-      <div>Tel : -</div>
-      <div>Fax : -</div>
+      <div>Tel : <span th:text="${v.seller().phone != null and !#strings.isEmpty(v.seller().phone) ? v.seller().phone : '-'}">-</span></div>
+      <div>Tel : <span th:text="${v.seller().phone != null and !#strings.isEmpty(v.seller().phone) ? v.seller().phone : '-'}">-</span></div>
       <div>Livrare din : -</div>
     </td>
 
     <td class="party-right">
       <div>Cumparator : <span th:text="${v.buyer().name()}">GEORGIANA &amp; FLORIN SRL</span></div>
       <div>C.I.F. : <span th:text="${v.buyer().cui()}">RO 34265371</span></div>
-      <div>Nr ord reg com : <span th:text="${v.buyer().regNumber()}">J2015000242325</span></div>
+      <div>Nr ord reg com : <span th:text="${v.buyer().regNumber() != null and !#strings.isEmpty(v.buyer().regNumber()) ? v.buyer().regNumber() : '-'}">-</span></div>
       <div>Sediul : <span th:text="${v.buyer().address()}">SAT JINA COM. JINA, , NR. 384</span></div>
-      <div>Judet : -</div>
+      <div>Judet : <span th:text="${v.buyer().county() != null and !#strings.isEmpty(v.buyer().county()) ? v.buyer().county() : '-'}">-</span></div>
       <div>Cont : -</div>
       <div>Banca : -</div>
     </td>
@@ -285,7 +283,7 @@
   Cota TVA : <span th:text="${v.rateLabel()}">21</span>
 </div>
 
-<!-- 3. LINE ITEMS TABLE (Exact Column Proportions Matching Reference) -->
+<!-- 3. LINE ITEMS TABLE -->
 <table class="invoice-grid">
   <colgroup>
     <col style="width: 4.5%;"/>  <!-- 0: Nr. crt. -->
@@ -331,14 +329,17 @@
   </tr>
 
   <!-- Full-Height Empty Body Area with Continuous Vertical Borders -->
-  <tr class="body-spacer-row">
+  <tr class="body-spacer-row"
+      th:with="rowCount=${v.rows() != null ? #lists.size(v.rows()) : 0},
+               spacerH=${T(java.lang.Math).max(20, 138 - (rowCount * 6))}"
+      th:style="'height:' + ${spacerH} + 'mm'">
     <td></td>
     <td>
       <div class="legal-note">
-        Prezenta nota de informare NU reprezinta o factura fiscala<br/>
-        Factura generata in baza bonului fiscal va fi transmisa catre destinatar prin<br/>
-        sistemulRO e-Factura, conform OUG 120/2021 in vigoare.<br/>
-        Factura va fi dispoibila in SPV dupa aplicarea sigiliului MF
+        Prezenta notă de informare NU reprezintă o factură fiscală.<br/>
+        Factura generată în baza bonului fiscal va fi transmisă către destinatar prin<br/>
+        sistemul RO e-Factura, conform OUG 120/2021 în vigoare.<br/>
+        Factura va fi disponibilă în SPV după aplicarea sigiliului MF.
       </div>
       <div class="payment-method">
         ACHITAT BF.
@@ -356,11 +357,11 @@
 <!-- 4. SIGNATURES & TOTALS BLOCK -->
 <table class="footer-grid">
   <colgroup>
-    <col style="width: 14.2%;"/> <!-- Semnatura si stampila -->
-    <col style="width: 36.3%;"/> <!-- Numele Delegatului (aligns with U.M. right border) -->
-    <col style="width: 22.0%;"/> <!-- TOTAL / TOTAL GENERAL label (aligns with Cant + Pret unitar) -->
-    <col style="width: 14.0%;"/> <!-- Valoare total (aligns with col 5) -->
-    <col style="width: 13.5%;"/> <!-- Valoarea TVA total (aligns with col 6) -->
+    <col style="width: 14.2%;"/>
+    <col style="width: 36.3%;"/>
+    <col style="width: 22.0%;"/>
+    <col style="width: 14.0%;"/>
+    <col style="width: 13.5%;"/>
   </colgroup>
 
   <tr class="footer-top-border">
@@ -389,7 +390,7 @@
   </tr>
 </table>
 
-<table class="rates-breakdown" th:if="${#lists.size(v.rates()) > 1}">
+<table class="rates-breakdown" th:if="${v.rates() != null and #lists.size(v.rates()) > 1}">
   <tr th:each="t : ${v.rates()}">
     <td>TVA <span th:text="${t.rate()}">21</span>%:</td>
     <td class="text-right" th:text="${t.net()}">0.00</td>
@@ -401,8 +402,7 @@
 <table class="bottom-bar">
   <tr>
     <td style="width: 60%; text-align: left;">
-      Punct de lucru Galati, str. Nicolae Mantu nr. 30 : Adamita Laurentiu &#160;1690811170349
-    </td>
+      Punct de lucru Galati, str. Nicolae Mantu nr. 30 : Adamita Laurentiu &#160;1690811170349    </td>
     <td style="width: 40%; text-align: left;">
       Semnatura de primire : ..........
     </td>

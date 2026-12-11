@@ -180,9 +180,9 @@ public class InvoiceService {
 
             //Use a font that allows diacritics
             pdf.useFont(() -> getClass().getResourceAsStream("/fonts/NotoSans-Regular.ttf"),
-                    "NotoSans", 400, BaseRendererBuilder.FontStyle.NORMAL, true);
+                    "Noto Sans", 400, BaseRendererBuilder.FontStyle.NORMAL, true);
             pdf.useFont(() -> getClass().getResourceAsStream("/fonts/NotoSans-Bold.ttf"),
-                    "NotoSans", 700, BaseRendererBuilder.FontStyle.NORMAL, true);
+                    "Noto Sans", 700, BaseRendererBuilder.FontStyle.NORMAL, true);
             //give it the HTML
             pdf.withHtmlContent(html, null);
             //write it to the stream

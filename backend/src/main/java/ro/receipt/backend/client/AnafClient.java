@@ -40,7 +40,11 @@ public class AnafClient {
     }
 
     //Optional because the CUI may not exist in ANAF's database
-    @Cacheable(value="anafFirms", key="#rawCui", unless="#result == null") //cache the response
+    @Cacheable(
+            value = "anafFirms",
+            key = "#rawCui != null ? #rawCui.replaceAll('(?i)^\\s*RO|\\s+', '') : ''",
+            unless = "#result == null"
+    ) //cache the response
     public Optional<ClientInfoDto> getClientInfo(String rawCui){
 
         LoggerFactory.getLogger(AnafClient.class).info("Cache MISS for CUI {} — calling ANAF API", rawCui);
@@ -73,13 +77,25 @@ public class AnafClient {
         boolean vatRegistered = entry.vatRegistration() != null && Boolean.TRUE.equals(entry.vatRegistration().vatRegistered());
         boolean isInactive = entry.inactiveStatus() != null && Boolean.TRUE.equals(entry.inactiveStatus().inactive());
 
+        String rawCounty = entry.headquartersAddress() != null ? entry.headquartersAddress().county() : null;
+        String county = (rawCounty == null || rawCounty.isBlank() || "-".equals(rawCounty.trim()))
+                ? null
+                : rawCounty.trim();
+
+        String rawPhone = general.telefon();
+        String phone = (rawPhone == null || rawPhone.isBlank() || "-".equals(rawPhone.trim()))
+                ? null
+                : rawPhone.trim();
+
         return Optional.of(new ClientInfoDto(String.valueOf(general.cui()),
                 general.denumire(),
                 general.adresa(),
                 general.nrRegCom(),
                 vatRegistered,
                 !isInactive,
-                Boolean.TRUE.equals(general.eInvoiceRegistered())
+                Boolean.TRUE.equals(general.eInvoiceRegistered()),
+                county,
+                phone
         ));
     }
 }
