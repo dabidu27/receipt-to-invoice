@@ -9,10 +9,14 @@ import java.time.Instant;
 public record SummaryResponseDto(Long id,
                                  Integer number,
                                  BigDecimal total,
-                                 String clientCui,
-                                 Instant createdAt) {
+                                 String clientName,
+                                 Instant createdAt,
+                                 String series) {
 
     public static SummaryResponseDto from (Summary s){
-        return new SummaryResponseDto(s.getId(), s.getNumber(), s.getTotal(), s.getClientCui(), s.getCreatedAt());
+
+        JsonNode clientNode = s.getClientData();
+        String clientName = (clientNode != null && clientNode.hasNonNull("name")) ? clientNode.get("name").asText() : s.getClientCui(); //CUI as fallback
+        return new SummaryResponseDto(s.getId(), s.getNumber(), s.getTotal(), clientName, s.getCreatedAt(), s.getSeries());
     }
 }

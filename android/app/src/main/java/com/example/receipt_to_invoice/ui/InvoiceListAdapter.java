@@ -50,7 +50,7 @@ public class InvoiceListAdapter extends ListAdapter<InvoiceSummaryDto, InvoiceLi
 
         InvoiceSummaryDto invoice = getItem(position);
 
-        holder.tvTitle.setText(invoice.number + "  ·  " + invoice.clientCui);
+        holder.tvTitle.setText(invoice.getFormattedNumber() + "  ·  " + invoice.clientName); //formatted number also includes the series
         holder.tvSubtitle.setText(invoice.getFormattedDate() + "  ·  " + invoice.total + " RON");
     }
 

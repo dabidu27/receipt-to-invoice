@@ -13,16 +13,19 @@ public class InvoiceSummaryDto {
 
     public final long id; // used later for GET /invoices/{id}/pdf
     public final String number; // e.g. "INV-0007"
-    public final String clientCui;
+    public final String clientName;
     public final String total; // kept as text, e.g. "600.27"
     public final String createdAt; // "2026-11-04"
 
-    public InvoiceSummaryDto(long id, String number, String clientName, String total, String createdAt) {
+    public final String series;
+
+    public InvoiceSummaryDto(long id, String number, String clientName, String total, String createdAt, String series) {
         this.id = id;
         this.number = number;
-        this.clientCui = clientName;
+        this.clientName = clientName;
         this.total = total;
         this.createdAt = createdAt;
+        this.series = series;
     }
 
     public String getFormattedDate() {
@@ -36,6 +39,17 @@ public class InvoiceSummaryDto {
         }
     }
 
+    public String getFormattedNumber() {
+        String padded = number;
+        if (number != null && number.matches("\\d+")) {
+            padded = String.format(java.util.Locale.US, "%07d", Integer.parseInt(number));
+        }
+        if (series != null && !series.isBlank()) {
+            return series + "-" + (padded != null ? padded : "");
+        }
+        return padded != null ? padded : "";
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -43,13 +57,14 @@ public class InvoiceSummaryDto {
         InvoiceSummaryDto that = (InvoiceSummaryDto) o;
         return id == that.id &&
                 Objects.equals(number, that.number) &&
-                Objects.equals(clientCui, that.clientCui) &&
+                Objects.equals(clientName, that.clientName) &&
                 Objects.equals(total, that.total) &&
-                Objects.equals(createdAt, that.createdAt);
+                Objects.equals(createdAt, that.createdAt) &&
+                Objects.equals(series, that.series);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, number, clientCui, total, createdAt);
+        return Objects.hash(id, number, clientName, total, createdAt, series);
     }
 }
