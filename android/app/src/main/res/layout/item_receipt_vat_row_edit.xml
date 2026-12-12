@@ -5,9 +5,9 @@
     android:layout_height="wrap_content"
     android:layout_marginTop="8dp"
     app:cardCornerRadius="8dp"
-    app:cardElevation="1dp"
-    app:strokeWidth="1dp"
-    app:strokeColor="?attr/colorOutlineVariant">
+    app:cardElevation="0dp"
+    app:strokeColor="?attr/colorOutlineVariant"
+    app:strokeWidth="1dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -26,73 +26,46 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
+            android:baselineAligned="false"
             android:orientation="horizontal">
 
             <!-- Valoare TVA -->
-            <LinearLayout
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
-                android:orientation="vertical">
+                android:hint="@string/valoare_tva">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/valoare_tva"
-                    android:textSize="12sp" />
-
-                <com.google.android.material.card.MaterialCardView
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etVatAmount"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    app:cardCornerRadius="4dp">
+                    android:imeOptions="actionNext"
+                    android:inputType="numberDecimal"
+                    android:maxLines="1" />
 
-                    <EditText
-                        android:id="@+id/etVatAmount"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:background="@android:color/transparent"
-                        android:hint="0.00"
-                        android:inputType="numberDecimal"
-                        android:padding="10dp"
-                        android:textSize="14sp" />
-
-                </com.google.android.material.card.MaterialCardView>
-            </LinearLayout>
+            </com.google.android.material.textfield.TextInputLayout>
 
             <!-- Sumă brută -->
-            <LinearLayout
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"
                 android:layout_weight="1"
-                android:orientation="vertical">
+                android:hint="@string/baza_tva">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/baza_tva"
-                    android:textSize="12sp" />
-
-                <com.google.android.material.card.MaterialCardView
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etVatGrossAmount"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    app:cardCornerRadius="4dp">
+                    android:imeOptions="actionNext"
+                    android:inputType="numberDecimal"
+                    android:maxLines="1" />
 
-                    <EditText
-                        android:id="@+id/etVatGrossAmount"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:background="@android:color/transparent"
-                        android:hint="0.00"
-                        android:inputType="numberDecimal"
-                        android:padding="10dp"
-                        android:textSize="14sp" />
-
-                </com.google.android.material.card.MaterialCardView>
-            </LinearLayout>
+            </com.google.android.material.textfield.TextInputLayout>
 
         </LinearLayout>
 

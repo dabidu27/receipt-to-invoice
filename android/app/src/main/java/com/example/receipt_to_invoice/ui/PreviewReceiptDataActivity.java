@@ -21,6 +21,7 @@ import androidx.lifecycle.ViewModelProvider;
 import com.example.receipt_to_invoice.R;
 import com.example.receipt_to_invoice.data.model.InvoiceSummaryDto;
 import com.example.receipt_to_invoice.viewmodel.InvoiceViewModel;
+import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.snackbar.Snackbar;
 
 import java.util.ArrayList;
@@ -76,11 +77,16 @@ public class PreviewReceiptDataActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_preview_receipt_data);
+        View appBar = findViewById(R.id.appBarLayout);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
+            appBar.setPadding(0, systemBars.top, 0, 0);
+            v.setPadding(systemBars.left, 0, systemBars.right, systemBars.bottom);
             return insets;
         });
+
+        MaterialToolbar toolbar = findViewById(R.id.topAppBar);
+        setSupportActionBar(toolbar);
 
         setTitle(R.string.genereaza_factura);
         if(getSupportActionBar() != null){

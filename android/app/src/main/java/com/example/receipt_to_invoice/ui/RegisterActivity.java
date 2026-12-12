@@ -2,9 +2,12 @@ package com.example.receipt_to_invoice.ui;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
@@ -26,6 +29,7 @@ import com.example.receipt_to_invoice.viewmodel.InvoiceViewModel;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -35,6 +39,9 @@ public class RegisterActivity extends AppCompatActivity {
     //2864518
     //{"RO21 INGB 0000 9999 0123 4567": "ING", "RO63 RNCB 0082 0123 4567 0001": "BCR (Banca Comercială Română)"}
 
+    private TextInputLayout tilEmail;
+    private TextInputLayout tilPassword;
+    private TextInputLayout tilCui;
     private TextInputEditText etEmail;
     private TextInputEditText etPassword;
     private TextInputEditText etCui;
@@ -52,6 +59,8 @@ public class RegisterActivity extends AppCompatActivity {
     private TextInputEditText etSocialCapital;
 
     private TextInputEditText etInvoiceSeries;
+
+    private ProgressBar registerProgressBar;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -76,18 +85,25 @@ public class RegisterActivity extends AppCompatActivity {
             return; //stop initializing this activity
         }
 
-
         setContentView(R.layout.activity_register);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
 
+        tilEmail = findViewById(R.id.tilRegisterEmail);
+        tilPassword = findViewById(R.id.tilRegisterPassword);
+        tilCui = findViewById(R.id.tilRegisterCui);
         etCui = findViewById(R.id.etRegisterCui);
         etEmail = findViewById(R.id.etRegisterEmail);
         etPassword = findViewById(R.id.etRegisterPassword);
+
+        clearErrorOnType(tilEmail, etEmail);
+        clearErrorOnType(tilPassword, etPassword);
+        clearErrorOnType(tilCui, etCui);
         btnRegister = findViewById(R.id.btnRegister);
+        registerProgressBar = findViewById(R.id.registerProgressBar);
         etSocialCapital = findViewById(R.id.etRegisterSocialCapital);
         etInvoiceSeries = findViewById(R.id.etRegisterInvoiceSeries);
         llRegisterIbanContainer = findViewById(R.id.llRegisterIbanContainer);
@@ -128,12 +144,14 @@ public class RegisterActivity extends AppCompatActivity {
             @Override
             public void onChanged(AuthUiState authUiState) {
                 if(authUiState.status == AuthUiState.STATUS.IDLE){
+                    registerProgressBar.setVisibility(View.GONE);
                     btnRegister.setEnabled(true);
                     if(errorSnackbar != null) {
                         errorSnackbar.dismiss();
                         errorSnackbar = null;
                     }
                 }else if (authUiState.status == AuthUiState.STATUS.LOADING){
+                    registerProgressBar.setVisibility(View.VISIBLE);
                     btnRegister.setEnabled(false);
                     //Clear the old snackbar if we retry
                     if (errorSnackbar != null) {
@@ -141,6 +159,7 @@ public class RegisterActivity extends AppCompatActivity {
                         errorSnackbar = null;
                     }
                 }else if (authUiState.status == AuthUiState.STATUS.ERROR){
+                    registerProgressBar.setVisibility(View.GONE);
                     if(errorSnackbar != null)
                         errorSnackbar.dismiss();
                     errorSnackbar = Snackbar.make(findViewById(R.id.main), authUiState.errorMessage, Snackbar.LENGTH_INDEFINITE)
@@ -151,6 +170,7 @@ public class RegisterActivity extends AppCompatActivity {
                     errorSnackbar.show();
                     btnRegister.setEnabled(true);
                 }else if(authUiState.status == AuthUiState.STATUS.SUCCESS){
+                    registerProgressBar.setVisibility(View.GONE);
                     if(authUiState.registerResponse != null){
                         //Go to login - prefill email
                         Intent intent = new Intent(RegisterActivity.this, LoginActivity.class);
@@ -185,21 +205,42 @@ public class RegisterActivity extends AppCompatActivity {
         });
     }
 
+    private void clearErrorOnType(TextInputLayout til, TextInputEditText et) {
+        et.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                if (til.getError() != null) {
+                    til.setError(null);
+                }
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {}
+        });
+    }
+
     private void tryRegister(){
+        tilEmail.setError(null);
+        tilPassword.setError(null);
+        tilCui.setError(null);
+
         String email = etEmail.getText().toString().trim();
         String password = etPassword.getText().toString();
         String cui = etCui.getText().toString().trim();
 
         if(email.isEmpty()){
-            etEmail.setError("Email-ul este obligatoriu");
+            tilEmail.setError("Email-ul este obligatoriu");
             etEmail.requestFocus();
             return;
         }else if (password.isEmpty()){
-            etPassword.setError("Parola este obligatorie");
+            tilPassword.setError("Parola este obligatorie");
             etPassword.requestFocus();
             return;
         }else if (cui.isEmpty()){
-            etCui.setError("CUI-ul este obligatoriu");
+            tilCui.setError("CUI-ul este obligatoriu");
             etCui.requestFocus();
             return;
         }

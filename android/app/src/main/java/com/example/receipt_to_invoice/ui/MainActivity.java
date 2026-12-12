@@ -41,6 +41,7 @@ import com.example.receipt_to_invoice.ocr.OCR;
 import com.example.receipt_to_invoice.ui.uistate.InvoiceUiState;
 import com.example.receipt_to_invoice.ui.uistate.MainEvent;
 import com.example.receipt_to_invoice.viewmodel.InvoiceViewModel;
+import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.snackbar.Snackbar;
 
 import java.io.File;
@@ -78,11 +79,16 @@ public class MainActivity extends AppCompatActivity implements InvoiceListAdapte
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
+        View appBar = findViewById(R.id.appBarLayout);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
+            appBar.setPadding(0, systemBars.top, 0, 0);
+            v.setPadding(systemBars.left, 0, systemBars.right, systemBars.bottom);
             return insets;
         });
+
+        MaterialToolbar toolbar = findViewById(R.id.topAppBar);
+        setSupportActionBar(toolbar);
 
         //Test access token added to request by the interceptor
 
@@ -196,12 +202,14 @@ public class MainActivity extends AppCompatActivity implements InvoiceListAdapte
             @Override
             public void onActivityResult(Boolean o) {
                 if(Boolean.TRUE.equals(o) && cameraPhotoUri != null){
+                    progressBar.setVisibility(View.VISIBLE);
                     ocr.runOcr(cameraPhotoUri, MainActivity.this, new OCR.Callback() {
                         @Override
                         public void onSuccess(String alignedText) {
                             //Get the exact text returned by the OCR
                             ReceiptData out = ReceiptParser.parse(alignedText, getString(R.string.default_cui));
                             runOnUiThread(() -> {
+                                progressBar.setVisibility(View.GONE);
                                 Intent intent = new Intent(MainActivity.this, PreviewReceiptDataActivity.class);
                                 intent.putExtra(PreviewReceiptDataActivity.DATA_EXTRA, out);
                                 startActivity(intent);
@@ -210,7 +218,10 @@ public class MainActivity extends AppCompatActivity implements InvoiceListAdapte
 
                         @Override
                         public void onError(String message) {
-                            runOnUiThread(() -> Toast.makeText(MainActivity.this, getString(R.string.ocr_error, message), Toast.LENGTH_SHORT).show());
+                            runOnUiThread(() -> {
+                                progressBar.setVisibility(View.GONE);
+                                Toast.makeText(MainActivity.this, getString(R.string.ocr_error, message), Toast.LENGTH_SHORT).show();
+                            });
                         }
                     });
                 }
@@ -221,12 +232,14 @@ public class MainActivity extends AppCompatActivity implements InvoiceListAdapte
             @Override
             public void onActivityResult(Uri o) {
                 if(o != null){
+                    progressBar.setVisibility(View.VISIBLE);
                     ocr.runOcr(o, MainActivity.this, new OCR.Callback() {
                         @Override
                         public void onSuccess(String alignedText) {
                             //Get the exact text returned by the OCR
                             ReceiptData out = ReceiptParser.parse(alignedText, getString(R.string.default_cui));
                             runOnUiThread(() -> {
+                                progressBar.setVisibility(View.GONE);
                                 Intent intent = new Intent(MainActivity.this, PreviewReceiptDataActivity.class);
                                 intent.putExtra(PreviewReceiptDataActivity.DATA_EXTRA, out);
                                 startActivity(intent);
@@ -235,7 +248,10 @@ public class MainActivity extends AppCompatActivity implements InvoiceListAdapte
 
                         @Override
                         public void onError(String message) {
-                            runOnUiThread(()->Toast.makeText(MainActivity.this, getString(R.string.ocr_error, message), Toast.LENGTH_SHORT).show());
+                            runOnUiThread(() -> {
+                                progressBar.setVisibility(View.GONE);
+                                Toast.makeText(MainActivity.this, getString(R.string.ocr_error, message), Toast.LENGTH_SHORT).show();
+                            });
                         }
                     });
                 }

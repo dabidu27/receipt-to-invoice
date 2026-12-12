@@ -18,6 +18,7 @@ import android.util.Log;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ImageView;
+import android.widget.ProgressBar;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
@@ -32,6 +33,7 @@ import com.example.receipt_to_invoice.R;
 import com.example.receipt_to_invoice.data.model.ReceiptDataDto;
 import com.example.receipt_to_invoice.ui.uistate.PreviewUiState;
 import com.example.receipt_to_invoice.viewmodel.PreviewViewModel;
+import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.mlkit.vision.common.InputImage;
 
@@ -59,6 +61,8 @@ public class PdfPreviewActivity extends AppCompatActivity {
 
     private Button saveButton;
 
+    private ProgressBar progressBar;
+
     PreviewViewModel viewModel;
 
     private File pdfFile;
@@ -72,13 +76,19 @@ public class PdfPreviewActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_pdf_preview);
+        View appBar = findViewById(R.id.appBarLayout);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
+            appBar.setPadding(0, systemBars.top, 0, 0);
+            v.setPadding(systemBars.left, 0, systemBars.right, systemBars.bottom);
             return insets;
         });
 
+        MaterialToolbar toolbar = findViewById(R.id.topAppBar);
+        setSupportActionBar(toolbar);
+
         saveButton = findViewById(R.id.saveButton);
+        progressBar = findViewById(R.id.pdfPreviewProgressBar);
 
         setTitle(R.string.invoice_preview);
         if(getSupportActionBar() != null){
@@ -94,12 +104,14 @@ public class PdfPreviewActivity extends AppCompatActivity {
             @Override
             public void onChanged(PreviewUiState previewUiState) {
                 if(previewUiState.status == PreviewUiState.STATUS.LOADING){
+                    progressBar.setVisibility(View.VISIBLE);
                     if(errorSnackbar != null) {
                         errorSnackbar.dismiss();
                         errorSnackbar = null;
                     }
                     saveButton.setEnabled(false);
                 }else if (previewUiState.status == PreviewUiState.STATUS.ERROR){
+                    progressBar.setVisibility(View.GONE);
                     if(errorSnackbar != null)
                         errorSnackbar.dismiss();
                     errorSnackbar = Snackbar.make(findViewById(R.id.main), previewUiState.errorMessage, Snackbar.LENGTH_INDEFINITE)
@@ -110,6 +122,7 @@ public class PdfPreviewActivity extends AppCompatActivity {
                     errorSnackbar.show();
                     saveButton.setEnabled(true);
                 }else if(previewUiState.status == PreviewUiState.STATUS.SUCCESS){
+                    progressBar.setVisibility(View.GONE);
                     if(errorSnackbar != null) {
                         errorSnackbar.dismiss();
                         errorSnackbar = null;
@@ -304,7 +317,7 @@ public class PdfPreviewActivity extends AppCompatActivity {
             Log.e(TAG, getString(R.string.failed_to_copy_to_cache, name), e);
             mainHandler.post(() -> {
                 if (isFinishing() || isDestroyed()) return;
-                Snackbar.make(findViewById(R.id.main), getString(R.string.error_loading_asset, e.getMessage()), Toast.LENGTH_SHORT)
+                Snackbar.make(findViewById(R.id.main), getString(R.string.error_loading_asset, e.getMessage()), Snackbar.LENGTH_SHORT)
                         .setAnchorView(saveButton)
                         .setAction("Incearca din nou", v -> copyToCache(pdfBytes, name))
                         .show();

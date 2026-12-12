@@ -5,9 +5,9 @@
     android:layout_height="wrap_content"
     android:layout_marginTop="8dp"
     app:cardCornerRadius="8dp"
-    app:cardElevation="2dp"
-    app:strokeWidth="1dp"
-    app:strokeColor="?attr/colorOutline">
+    app:cardElevation="0dp"
+    app:strokeColor="?attr/colorOutlineVariant"
+    app:strokeWidth="1dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -42,136 +42,87 @@
         </LinearLayout>
 
         <!-- Product Name -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/nume_produs"
-            android:textSize="12sp" />
-
-        <com.google.android.material.card.MaterialCardView
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            app:cardCornerRadius="4dp">
+            android:layout_marginTop="4dp"
+            android:hint="@string/nume_produs">
 
-            <EditText
+            <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etItemName"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@android:color/transparent"
-                android:hint="@string/nume_produs"
+                android:imeOptions="actionNext"
                 android:inputType="textCapCharacters"
-                android:padding="10dp"
-                android:textSize="14sp" />
+                android:maxLines="1" />
 
-        </com.google.android.material.card.MaterialCardView>
+        </com.google.android.material.textfield.TextInputLayout>
 
         <!-- Row: Qty, Unit, VAT Letter -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
+            android:baselineAligned="false"
             android:orientation="horizontal">
 
             <!-- Cantitate -->
-            <LinearLayout
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="4dp"
-                android:layout_weight="2"
-                android:orientation="vertical">
+                android:layout_weight="3"
+                android:hint="@string/cantitate">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/cantitate"
-                    android:textSize="12sp" />
-
-                <com.google.android.material.card.MaterialCardView
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etItemQty"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    app:cardCornerRadius="4dp">
+                    android:imeOptions="actionNext"
+                    android:inputType="numberDecimal"
+                    android:maxLines="1" />
 
-                    <EditText
-                        android:id="@+id/etItemQty"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:background="@android:color/transparent"
-                        android:hint="0"
-                        android:inputType="numberDecimal"
-                        android:padding="10dp"
-                        android:textSize="14sp" />
-
-                </com.google.android.material.card.MaterialCardView>
-            </LinearLayout>
+            </com.google.android.material.textfield.TextInputLayout>
 
             <!-- U.M. -->
-            <LinearLayout
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="4dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                android:layout_weight="2"
+                android:hint="@string/um">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/um"
-                    android:textSize="12sp" />
-
-                <com.google.android.material.card.MaterialCardView
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etItemUnit"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    app:cardCornerRadius="4dp">
+                    android:imeOptions="actionNext"
+                    android:inputType="textCapCharacters"
+                    android:maxLines="1" />
 
-                    <EditText
-                        android:id="@+id/etItemUnit"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:background="@android:color/transparent"
-                        android:hint="BUC"
-                        android:inputType="textCapCharacters"
-                        android:padding="10dp"
-                        android:textSize="14sp" />
-
-                </com.google.android.material.card.MaterialCardView>
-            </LinearLayout>
+            </com.google.android.material.textfield.TextInputLayout>
 
             <!-- Cota TVA -->
-            <LinearLayout
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                android:layout_weight="3"
+                android:hint="@string/cota_tva">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/cota_tva"
-                    android:textSize="12sp" />
-
-                <com.google.android.material.card.MaterialCardView
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etItemVatLetter"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    app:cardCornerRadius="4dp">
+                    android:imeOptions="actionNext"
+                    android:inputType="textCapCharacters"
+                    android:maxLines="1" />
 
-                    <EditText
-                        android:id="@+id/etItemVatLetter"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:background="@android:color/transparent"
-                        android:hint="A"
-                        android:inputType="textCapCharacters"
-                        android:padding="10dp"
-                        android:textSize="14sp" />
-
-                </com.google.android.material.card.MaterialCardView>
-            </LinearLayout>
+            </com.google.android.material.textfield.TextInputLayout>
 
         </LinearLayout>
 
@@ -180,73 +131,46 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
+            android:baselineAligned="false"
             android:orientation="horizontal">
 
             <!-- Preț unitar -->
-            <LinearLayout
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
-                android:orientation="vertical">
+                android:hint="@string/pret_unitar">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/pret_unitar"
-                    android:textSize="12sp" />
-
-                <com.google.android.material.card.MaterialCardView
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etItemGrossUnit"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    app:cardCornerRadius="4dp">
+                    android:imeOptions="actionNext"
+                    android:inputType="numberDecimal"
+                    android:maxLines="1" />
 
-                    <EditText
-                        android:id="@+id/etItemGrossUnit"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:background="@android:color/transparent"
-                        android:hint="0.00"
-                        android:inputType="numberDecimal"
-                        android:padding="10dp"
-                        android:textSize="14sp" />
-
-                </com.google.android.material.card.MaterialCardView>
-            </LinearLayout>
+            </com.google.android.material.textfield.TextInputLayout>
 
             <!-- Total linie -->
-            <LinearLayout
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"
                 android:layout_weight="1"
-                android:orientation="vertical">
+                android:hint="@string/total_linie">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/total_linie"
-                    android:textSize="12sp" />
-
-                <com.google.android.material.card.MaterialCardView
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etItemGrossLine"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    app:cardCornerRadius="4dp">
+                    android:imeOptions="actionNext"
+                    android:inputType="numberDecimal|numberSigned"
+                    android:maxLines="1" />
 
-                    <EditText
-                        android:id="@+id/etItemGrossLine"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:background="@android:color/transparent"
-                        android:hint="0.00"
-                        android:inputType="numberDecimal|numberSigned"
-                        android:padding="10dp"
-                        android:textSize="14sp" />
-
-                </com.google.android.material.card.MaterialCardView>
-            </LinearLayout>
+            </com.google.android.material.textfield.TextInputLayout>
 
         </LinearLayout>
 
