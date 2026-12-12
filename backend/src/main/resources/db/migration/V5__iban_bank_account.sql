@@ -1,0 +1,1 @@
+ALTER TABLE receipts.firms ADD COLUMN IF NOT EXISTS iban_bank_account JSONB NOT NULL DEFAULT '{}'::jsonb;

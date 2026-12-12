@@ -15,9 +15,10 @@ import ro.receipt.backend.dtos.register.RegisterRequestDto;
 import ro.receipt.backend.entity.Firm;
 import ro.receipt.backend.exceptions.anaf.AnafNotFoundException;
 import ro.receipt.backend.repository.FirmRepository;
+import ro.receipt.backend.util.RomanianIbanResolver;
 import ro.receipt.parser.CuiValidator;
 
-import java.util.Optional;
+import java.util.*;
 
 @Service
 public class RegisterService {
@@ -41,6 +42,7 @@ public class RegisterService {
         //Extract what is needed to make the request - email, password, cui, optionally iban and invoice series
         String email = request.email();
         String cui = request.cui().replaceAll("(?i)^\\s*RO", "").replaceAll("\\s", "");
+        List<String> ibans = request.ibans();
         //Check if the CUI is valid
         if(!CuiValidator.isValid(cui))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid CUI");
@@ -52,10 +54,24 @@ public class RegisterService {
 
         //Get firm info from anaf
         ClientInfoDto info = anafClient.getClientInfo(cui).orElseThrow(() -> new AnafNotFoundException(cui));
+        final Map<String, String> ibanBankAccount = new LinkedHashMap<>();
+        if(ibans != null && !ibans.isEmpty()){
+            for (String rawIban : ibans) {
+                if (rawIban == null || rawIban.isBlank()) {
+                    continue;
+                }
+                if (!RomanianIbanResolver.isValidIban(rawIban)) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid IBAN: " + rawIban);
+                }
+                String formattedIban = RomanianIbanResolver.formatForDisplay(rawIban);
+                String bankName = RomanianIbanResolver.resolveBankName(rawIban);
+                ibanBankAccount.put(formattedIban, bankName);
+            }
+        }
 
         String series = (request.invoiceSeries() == null || request.invoiceSeries().isBlank())
                 ? "INV" : request.invoiceSeries().toUpperCase();
-        Firm firm = new Firm(email, passwordEncoder.encode(request.password()), info.name(), info.cui(), info.regNumber(), info.address(), request.iban(), series, info.county(), info.phone());
+        Firm firm = new Firm(email, passwordEncoder.encode(request.password()), info.name(), info.cui(), info.regNumber(), info.address(), ibanBankAccount, series, info.county(), info.phone());
 
         try{
 

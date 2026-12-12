@@ -239,8 +239,17 @@
       <div>Nr ord reg com : <span th:text="${v.seller().regNumber != null and !#strings.isEmpty(v.seller().regNumber) ? v.seller().regNumber : '-'}">-</span></div>
       <div>Sediul : <span th:text="${v.seller().address}">Str.Nicolae Mantu nr. 30</span></div>
       <div>Judet : <span th:text="${v.seller().county != null and !#strings.isEmpty(v.seller().county) ? v.seller().county : '-'}">-</span></div>
-      <div>Cont : <span th:text="${v.seller().iban != null and !#strings.isEmpty(v.seller().iban) ? v.seller().iban : '-'}">-</span></div>
-      <div>Banca : -</div>
+      <th:block th:if="${v.seller().ibanBankAccount != null and !#maps.isEmpty(v.seller().ibanBankAccount)}"
+                th:each="entry : ${v.seller().ibanBankAccount}">
+        <div>Cont : <span th:text="${entry.key}">RO41 RNCB 0141 0328 4583 0001</span></div>
+        <div>Banca : <span th:text="${entry.value != null and !#strings.isEmpty(entry.value) ? entry.value : '-'}">BCR</span></div>
+      </th:block>
+
+      <th:block th:if="${v.seller().ibanBankAccount == null or #maps.isEmpty(v.seller().ibanBankAccount)}">
+        <div>Cont : -</div>
+        <div>Banca : -</div>
+      </th:block>
+
       <div>Capital Social : -</div>
       <div>Tel : <span th:text="${v.seller().phone != null and !#strings.isEmpty(v.seller().phone) ? v.seller().phone : '-'}">-</span></div>
       <div>Tel : <span th:text="${v.seller().phone != null and !#strings.isEmpty(v.seller().phone) ? v.seller().phone : '-'}">-</span></div>
@@ -331,7 +340,9 @@
   <!-- Full-Height Empty Body Area with Continuous Vertical Borders -->
   <tr class="body-spacer-row"
       th:with="rowCount=${v.rows() != null ? #lists.size(v.rows()) : 0},
-               spacerH=${T(java.lang.Math).max(20, 138 - (rowCount * 6))}"
+             accCount=${v.seller().ibanBankAccount != null ? #maps.size(v.seller().ibanBankAccount) : 0},
+             extraAccs=${T(java.lang.Math).max(0, accCount - 1)},
+             spacerH=${T(java.lang.Math).max(20, 138 - (rowCount * 6) - (extraAccs * 9))}"
       th:style="'height:' + ${spacerH} + 'mm'">
     <td></td>
     <td>

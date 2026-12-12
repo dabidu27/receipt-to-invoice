@@ -56,6 +56,10 @@
     <string name="password_label">Parolă</string>
     <string name="cui_label">CUI</string>
     <string name="cui_helper">Ex: RO12345678</string>
+    <string name="iban_label">IBAN (opțional)</string>
+    <string name="iban_helper">Ex: RO49AAAA1B31007593840000</string>
+    <string name="add_iban">+ Adaugă IBAN</string>
+    <string name="remove_iban">Șterge</string>
     <string name="login_button">Autentifică-te</string>
     <string name="register_button">Înregistrează-te</string>
     <string name="no_account_prompt">Nu ai cont? Înregistrează-te</string>

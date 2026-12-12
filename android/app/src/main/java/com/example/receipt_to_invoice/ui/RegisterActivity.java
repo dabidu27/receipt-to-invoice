@@ -2,6 +2,9 @@ package com.example.receipt_to_invoice.ui;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.widget.LinearLayout;
 
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
@@ -24,6 +27,9 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textfield.TextInputEditText;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class RegisterActivity extends AppCompatActivity {
 
     private TextInputEditText etEmail;
@@ -35,6 +41,10 @@ public class RegisterActivity extends AppCompatActivity {
     private AuthViewModel viewModel;
 
     private Snackbar errorSnackbar;
+
+    private LinearLayout llRegisterIbanContainer;
+
+    private MaterialButton btnAddIban;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -71,11 +81,35 @@ public class RegisterActivity extends AppCompatActivity {
         etEmail = findViewById(R.id.etRegisterEmail);
         etPassword = findViewById(R.id.etRegisterPassword);
         btnRegister = findViewById(R.id.btnRegister);
+        llRegisterIbanContainer = findViewById(R.id.llRegisterIbanContainer);
+        btnAddIban = findViewById(R.id.btnAddIban);
+        //Set up the remove visibility on the default first iban row
+        if (llRegisterIbanContainer.getChildCount() > 0) {
+            setupIbanItem(llRegisterIbanContainer.getChildAt(0));
+        }
+        updateRemoveVisibility();
 
         if(savedInstanceState != null){
             etEmail.setText(savedInstanceState.getString("Email", ""));
             etPassword.setText(savedInstanceState.getString("Password", ""));
             etCui.setText(savedInstanceState.getString("CUI", ""));
+
+            //Recreate an iban item row for each saved iban
+            ArrayList<String> ibans = savedInstanceState.getStringArrayList("Ibans");
+            if (ibans != null && !ibans.isEmpty()) {
+                //The container has 1 default row, so just remove it so we can recreate everything from scratch
+                llRegisterIbanContainer.removeAllViews();
+                for(int i = 0; i < ibans.size(); i++){
+                    View ibanItem = LayoutInflater.from(this).inflate(R.layout.item_register_iban, llRegisterIbanContainer, false);
+                    TextInputEditText etIban = ibanItem.findViewById(R.id.etRegisterIban);
+                    etIban.setText(ibans.get(i));
+                    //Set up the remove visibility
+                    setupIbanItem(ibanItem);
+                    //Add it to the container
+                    llRegisterIbanContainer.addView(ibanItem);
+                    updateRemoveVisibility();
+                }
+            }
         }
 
         viewModel = new ViewModelProvider(this).get(AuthViewModel.class);
@@ -117,6 +151,18 @@ public class RegisterActivity extends AppCompatActivity {
             }
         });
 
+        //Add another item_register_iban item to the container
+        btnAddIban.setOnClickListener(v -> {
+            //Inflate it
+            View ibanItem = LayoutInflater.from(this).inflate(R.layout.item_register_iban, llRegisterIbanContainer, false);
+            //Set up functionality to the remove button on it
+            setupIbanItem(ibanItem);
+            //Add it to the container
+            llRegisterIbanContainer.addView(ibanItem);
+            //Show the remove iban buttons for each iban item if we have more than 2 ibans, otherwise hide them
+            updateRemoveVisibility();
+        });
+
         btnRegister.setOnClickListener(v -> {
             this.tryRegister();
         });
@@ -147,9 +193,47 @@ public class RegisterActivity extends AppCompatActivity {
             return;
         }
 
+        //Get all the ibans in a list
+        List<String> ibans = new ArrayList<>();
+        for(int i = 0; i < llRegisterIbanContainer.getChildCount(); i++){
+            View ibanItem = llRegisterIbanContainer.getChildAt(i);
+            if(ibanItem == null) continue;
+            TextInputEditText etIban = ibanItem.findViewById(R.id.etRegisterIban);
+            if(etIban != null){
+                if(!etIban.getText().toString().trim().isEmpty()){
+                    ibans.add(etIban.getText().toString().trim());
+                }
+            }
+        }
 
-        RegisterRequestDTO registerRequest = new RegisterRequestDTO(email, password, cui);
+        RegisterRequestDTO registerRequest = new RegisterRequestDTO(email, password, cui, ibans);
         viewModel.register(registerRequest);
+    }
+
+    //Add functionality to the remove button on an iban row
+    private void setupIbanItem(View ibanItem){
+        MaterialButton btnRemove = ibanItem.findViewById(R.id.btnRemoveIban);
+        if(btnRemove != null)
+            btnRemove.setOnClickListener(v -> {
+                llRegisterIbanContainer.removeView(ibanItem);
+                updateRemoveVisibility();
+            });
+    }
+
+
+    //Show the remove iban buttons for each iban item if we have more than 2 ibans, otherwise hide them
+    private void updateRemoveVisibility(){
+        int noIbans = llRegisterIbanContainer.getChildCount();
+        for(int i = 0; i < noIbans; i++){
+            View ibanChild = llRegisterIbanContainer.getChildAt(i);
+            MaterialButton btnRemove = ibanChild.findViewById(R.id.btnRemoveIban);
+            if(btnRemove == null) continue;
+            if(noIbans >= 2){
+                btnRemove.setVisibility(View.VISIBLE);
+            }else{
+                btnRemove.setVisibility(View.GONE);
+            }
+        }
     }
 
     @Override
@@ -158,5 +242,22 @@ public class RegisterActivity extends AppCompatActivity {
         outState.putString("Email", etEmail.getText().toString());
         outState.putString("Password", etPassword.getText().toString());
         outState.putString("CUI", etCui.getText().toString());
+
+        //Get all the ibans in a list
+        ArrayList<String> ibans = new ArrayList<>();
+        for(int i = 0; i < llRegisterIbanContainer.getChildCount(); i++){
+            View ibanItem = llRegisterIbanContainer.getChildAt(i);
+            if(ibanItem == null) continue;
+            TextInputEditText etIban = ibanItem.findViewById(R.id.etRegisterIban);
+            if(etIban != null){
+                if(!etIban.getText().toString().trim().isEmpty()){
+                    ibans.add(etIban.getText().toString().trim());
+                }
+            }
+        }
+
+        //Save the list
+        outState.putStringArrayList("Ibans", ibans);
+
     }
 }

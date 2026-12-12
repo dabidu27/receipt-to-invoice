@@ -1,8 +1,11 @@
 package ro.receipt.backend.entity;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
+import java.util.Map;
 
 @Entity
 @Table(name="firms")
@@ -17,10 +20,13 @@ public class Firm {
     private String cui;
     private String regNumber;
     private String address;
-    private String iban;
     private String invoiceSeries;
     private String county;
     private String phone;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "iban_bank_account", columnDefinition = "jsonb", nullable = true)
+    private Map<String, String> ibanBankAccount;
 
     //Auto-generated with now() by the db
     @Column(updatable = false, insertable = false)
@@ -28,14 +34,14 @@ public class Firm {
 
     public Firm(){}
 
-    public Firm(String email, String passwordHash, String name, String cui, String regNumber, String address, String iban, String invoiceSeries, String county, String phone) {
+    public Firm(String email, String passwordHash, String name, String cui, String regNumber, String address, Map<String, String> ibanBankAccount, String invoiceSeries, String county, String phone) {
         this.email = email;
         this.passwordHash = passwordHash;
         this.name = name;
         this.cui = cui;
         this.regNumber = regNumber;
         this.address = address;
-        this.iban = iban;
+        this.ibanBankAccount = ibanBankAccount;
         this.invoiceSeries = invoiceSeries;
         this.county = county;
         this.phone = phone;
@@ -69,10 +75,6 @@ public class Firm {
         return address;
     }
 
-    public String getIban() {
-        return iban;
-    }
-
     public String getInvoiceSeries() {
         return invoiceSeries;
     }
@@ -83,5 +85,9 @@ public class Firm {
 
     public String getPhone() {
         return phone;
+    }
+
+    public Map<String, String> getIbanBankAccount() {
+        return ibanBankAccount;
     }
 }

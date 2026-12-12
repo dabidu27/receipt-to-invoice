@@ -92,7 +92,7 @@
             android:layout_marginTop="16dp"
             android:hint="@string/cui_label"
             app:helperText="@string/cui_helper"
-            app:layout_constraintBottom_toTopOf="@id/btnRegister"
+            app:layout_constraintBottom_toTopOf="@id/llRegisterIbanContainer"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/tilRegisterPassword">
@@ -101,11 +101,38 @@
                 android:id="@+id/etRegisterCui"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:imeOptions="actionDone"
+                android:imeOptions="actionNext"
                 android:inputType="textCapCharacters"
                 android:maxLines="1" />
 
         </com.google.android.material.textfield.TextInputLayout>
+
+        <LinearLayout
+            android:id="@+id/llRegisterIbanContainer"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:orientation="vertical"
+            app:layout_constraintBottom_toTopOf="@id/btnAddIban"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/tilRegisterCui">
+
+            <include layout="@layout/item_register_iban" />
+
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAddIban"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/add_iban"
+            app:layout_constraintBottom_toTopOf="@id/btnRegister"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/llRegisterIbanContainer" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnRegister"
@@ -117,7 +144,7 @@
             app:layout_constraintBottom_toTopOf="@id/btnGoToLogin"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/tilRegisterCui" />
+            app:layout_constraintTop_toBottomOf="@id/btnAddIban" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnGoToLogin"
