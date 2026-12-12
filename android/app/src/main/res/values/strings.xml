@@ -56,6 +56,10 @@
     <string name="password_label">Parolă</string>
     <string name="cui_label">CUI</string>
     <string name="cui_helper">Ex: RO12345678</string>
+    <string name="social_capital_label">Capital Social (opțional)</string>
+    <string name="social_capital_helper">Suma în RON (Ex: 200)</string>
+    <string name="serie_label">Serie (opțional)</string>
+    <string name="serie_helper">Ex: FAC</string>
     <string name="iban_label">IBAN (opțional)</string>
     <string name="iban_helper">Ex: RO49AAAA1B31007593840000</string>
     <string name="add_iban">+ Adaugă IBAN</string>

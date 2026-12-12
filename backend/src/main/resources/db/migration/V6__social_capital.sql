@@ -1,0 +1,1 @@
+ALTER TABLE receipts.firms ADD COLUMN IF NOT EXISTS social_capital numeric;

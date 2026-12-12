@@ -71,7 +71,7 @@ public class RegisterService {
 
         String series = (request.invoiceSeries() == null || request.invoiceSeries().isBlank())
                 ? "INV" : request.invoiceSeries().toUpperCase();
-        Firm firm = new Firm(email, passwordEncoder.encode(request.password()), info.name(), info.cui(), info.regNumber(), info.address(), ibanBankAccount, series, info.county(), info.phone());
+        Firm firm = new Firm(email, passwordEncoder.encode(request.password()), info.name(), info.cui(), info.regNumber(), info.address(), ibanBankAccount, series, info.county(), info.phone(), request.socialCapital());
 
         try{
 

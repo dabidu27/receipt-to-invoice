@@ -4,6 +4,8 @@ import com.nimbusds.jose.shaded.gson.JsonObject;
 import jakarta.persistence.*;
 import org.hibernate.annotations.JdbcType;
 import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 import org.hibernate.type.SqlTypes;
 import tools.jackson.databind.JsonNode;
 
@@ -21,6 +23,7 @@ public class Summary {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name="firm_id", nullable = false)
+    @OnDelete(action = OnDeleteAction.CASCADE)
     private Firm firm;
 
     private String series;

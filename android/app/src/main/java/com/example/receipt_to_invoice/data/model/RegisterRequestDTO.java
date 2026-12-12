@@ -10,13 +10,19 @@ public class RegisterRequestDTO {
 
     private List<String> ibans;
 
+    private String socialCapital;
+
+    private String invoiceSeries;
+
     public RegisterRequestDTO(){}
 
-    public RegisterRequestDTO(String email, String password, String cui, List<String> ibans) {
+    public RegisterRequestDTO(String email, String password, String cui, List<String> ibans, String socialCapital, String invoiceSeries) {
         this.email = email;
         this.password = password;
         this.cui = cui;
         this.ibans = ibans;
+        this.socialCapital = socialCapital;
+        this.invoiceSeries = invoiceSeries;
     }
 
     public String getEmail() {

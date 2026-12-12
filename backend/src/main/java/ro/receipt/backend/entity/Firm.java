@@ -28,13 +28,16 @@ public class Firm {
     @Column(name = "iban_bank_account", columnDefinition = "jsonb", nullable = true)
     private Map<String, String> ibanBankAccount;
 
+    @Column(name="social_capital")
+    private String socialCapital;
+
     //Auto-generated with now() by the db
     @Column(updatable = false, insertable = false)
     private Instant createdAt;
 
     public Firm(){}
 
-    public Firm(String email, String passwordHash, String name, String cui, String regNumber, String address, Map<String, String> ibanBankAccount, String invoiceSeries, String county, String phone) {
+    public Firm(String email, String passwordHash, String name, String cui, String regNumber, String address, Map<String, String> ibanBankAccount, String invoiceSeries, String county, String phone, String socialCapital) {
         this.email = email;
         this.passwordHash = passwordHash;
         this.name = name;
@@ -45,6 +48,7 @@ public class Firm {
         this.invoiceSeries = invoiceSeries;
         this.county = county;
         this.phone = phone;
+        this.socialCapital = socialCapital;
     }
 
     public Long getId(){
@@ -89,5 +93,9 @@ public class Firm {
 
     public Map<String, String> getIbanBankAccount() {
         return ibanBankAccount;
+    }
+
+    public String getSocialCapital(){
+        return socialCapital;
     }
 }

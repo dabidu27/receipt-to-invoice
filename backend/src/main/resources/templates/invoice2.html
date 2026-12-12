@@ -250,7 +250,7 @@
         <div>Banca : -</div>
       </th:block>
 
-      <div>Capital Social : -</div>
+      <div>Capital Social : <span th:text="${v.seller().socialCapital != null ? #numbers.formatDecimal(v.seller().socialCapital, 1, 2) + ' RON' : '-'}">-</span></div>
       <div>Tel : <span th:text="${v.seller().phone != null and !#strings.isEmpty(v.seller().phone) ? v.seller().phone : '-'}">-</span></div>
       <div>Tel : <span th:text="${v.seller().phone != null and !#strings.isEmpty(v.seller().phone) ? v.seller().phone : '-'}">-</span></div>
       <div>Livrare din : -</div>

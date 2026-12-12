@@ -32,6 +32,9 @@ import java.util.List;
 
 public class RegisterActivity extends AppCompatActivity {
 
+    //2864518
+    //{"RO21 INGB 0000 9999 0123 4567": "ING", "RO63 RNCB 0082 0123 4567 0001": "BCR (Banca Comercială Română)"}
+
     private TextInputEditText etEmail;
     private TextInputEditText etPassword;
     private TextInputEditText etCui;
@@ -45,6 +48,10 @@ public class RegisterActivity extends AppCompatActivity {
     private LinearLayout llRegisterIbanContainer;
 
     private MaterialButton btnAddIban;
+
+    private TextInputEditText etSocialCapital;
+
+    private TextInputEditText etInvoiceSeries;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -81,6 +88,8 @@ public class RegisterActivity extends AppCompatActivity {
         etEmail = findViewById(R.id.etRegisterEmail);
         etPassword = findViewById(R.id.etRegisterPassword);
         btnRegister = findViewById(R.id.btnRegister);
+        etSocialCapital = findViewById(R.id.etRegisterSocialCapital);
+        etInvoiceSeries = findViewById(R.id.etRegisterInvoiceSeries);
         llRegisterIbanContainer = findViewById(R.id.llRegisterIbanContainer);
         btnAddIban = findViewById(R.id.btnAddIban);
         //Set up the remove visibility on the default first iban row
@@ -93,6 +102,8 @@ public class RegisterActivity extends AppCompatActivity {
             etEmail.setText(savedInstanceState.getString("Email", ""));
             etPassword.setText(savedInstanceState.getString("Password", ""));
             etCui.setText(savedInstanceState.getString("CUI", ""));
+            etSocialCapital.setText(savedInstanceState.getString("Social Capital", ""));
+            etInvoiceSeries.setText(savedInstanceState.getString("Serie", ""));
 
             //Recreate an iban item row for each saved iban
             ArrayList<String> ibans = savedInstanceState.getStringArrayList("Ibans");
@@ -193,6 +204,11 @@ public class RegisterActivity extends AppCompatActivity {
             return;
         }
 
+        String socialCapital = etSocialCapital.getText().toString().trim();
+        if (socialCapital.isEmpty()) socialCapital = null;
+        String invoiceSeries = etInvoiceSeries.getText().toString().trim();
+        if (invoiceSeries.isEmpty()) invoiceSeries = null;
+
         //Get all the ibans in a list
         List<String> ibans = new ArrayList<>();
         for(int i = 0; i < llRegisterIbanContainer.getChildCount(); i++){
@@ -206,7 +222,7 @@ public class RegisterActivity extends AppCompatActivity {
             }
         }
 
-        RegisterRequestDTO registerRequest = new RegisterRequestDTO(email, password, cui, ibans);
+        RegisterRequestDTO registerRequest = new RegisterRequestDTO(email, password, cui, ibans, socialCapital, invoiceSeries);
         viewModel.register(registerRequest);
     }
 
@@ -242,6 +258,8 @@ public class RegisterActivity extends AppCompatActivity {
         outState.putString("Email", etEmail.getText().toString());
         outState.putString("Password", etPassword.getText().toString());
         outState.putString("CUI", etCui.getText().toString());
+        outState.putString("Social Capital", etSocialCapital.getText().toString());
+        outState.putString("Serie", etInvoiceSeries.getText().toString());
 
         //Get all the ibans in a list
         ArrayList<String> ibans = new ArrayList<>();
