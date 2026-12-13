@@ -98,8 +98,7 @@ public class LoginActivity extends AppCompatActivity {
                     if(errorSnackbar != null)
                         errorSnackbar.dismiss();
                     errorSnackbar = Snackbar.make(findViewById(R.id.main), authUiState.errorMessage, Snackbar.LENGTH_INDEFINITE)
-                            .setAnchorView(btnLogin)
-                            .setAction("Incearca din nou", v -> {
+                            .setAction(R.string.retry_action, v -> {
                                 LoginActivity.this.tryLogin();
                             });
                     errorSnackbar.show();
@@ -136,6 +135,12 @@ public class LoginActivity extends AppCompatActivity {
                 if (til.getError() != null) {
                     til.setError(null);
                 }
+                if(errorSnackbar != null){
+                    errorSnackbar.dismiss();
+                    errorSnackbar = null;
+                    viewModel.toIdle(); //prevents staying in error state and keeping the snackbar on rotation
+                }
+
             }
 
             @Override
@@ -151,11 +156,11 @@ public class LoginActivity extends AppCompatActivity {
         String password = etPassword.getText().toString();
 
         if(email.isEmpty()){
-            tilEmail.setError("Email-ul este obligatoriu");
+            tilEmail.setError(getString(R.string.error_email_required));
             etEmail.requestFocus();
             return;
         }else if (password.isEmpty()){
-            tilPassword.setError("Parola este obligatorie");
+            tilPassword.setError(getString(R.string.error_password_required));
             etPassword.requestFocus();
             return;
         }

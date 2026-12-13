@@ -2,6 +2,8 @@ package com.example.receipt_to_invoice.ui;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.View;
 import android.widget.Button;
 import android.widget.DatePicker;
@@ -23,6 +25,7 @@ import com.example.receipt_to_invoice.data.model.InvoiceSummaryDto;
 import com.example.receipt_to_invoice.viewmodel.InvoiceViewModel;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.snackbar.Snackbar;
+import com.google.android.material.textfield.TextInputLayout;
 
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -37,6 +40,9 @@ public class PreviewReceiptDataActivity extends AppCompatActivity {
 
     public final static String DATA_EXTRA = "data";
 
+    private TextInputLayout tilClientCui;
+    private TextInputLayout tilTotal;
+    private TextInputLayout tilTVA;
     private EditText etClientCui;
     private EditText etTotal;
     private EditText etTVA;
@@ -79,7 +85,7 @@ public class PreviewReceiptDataActivity extends AppCompatActivity {
         setContentView(R.layout.activity_preview_receipt_data);
         View appBar = findViewById(R.id.appBarLayout);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
             appBar.setPadding(0, systemBars.top, 0, 0);
             v.setPadding(systemBars.left, 0, systemBars.right, systemBars.bottom);
             return insets;
@@ -106,7 +112,13 @@ public class PreviewReceiptDataActivity extends AppCompatActivity {
 
         String rawDate = null;
         if (receiptData != null) {
-            etClientCui.setText(receiptData.clientCui != null ? receiptData.clientCui : getString(R.string.nu_s_a_gasit_cui_client));
+            if (receiptData.clientCui != null && !receiptData.clientCui.trim().isEmpty()) {
+                etClientCui.setText(receiptData.clientCui);
+                tilClientCui.setError(null);
+            } else {
+                etClientCui.setText("");
+                tilClientCui.setError(getString(R.string.nu_s_a_gasit_cui_client));
+            }
             etTotal.setText(receiptData.total != null ? receiptData.total : getString(R.string.default_zero));
             etTVA.setText(receiptData.vat != null ? receiptData.vat : getString(R.string.default_zero));
             rawDate = receiptData.date;
@@ -138,17 +150,21 @@ public class PreviewReceiptDataActivity extends AppCompatActivity {
         btnToInvoice.setOnClickListener(v -> {
 
             //Validation
+            tilClientCui.setError(null);
+            tilTotal.setError(null);
+            tilTVA.setError(null);
+
             EditText invalidField = null;
             if(etClientCui.getText().toString().trim().isEmpty()){
-                etClientCui.setError(getString(R.string.camp_gol));
+                tilClientCui.setError(getString(R.string.camp_gol));
                 etClientCui.requestFocus();
                 invalidField = etClientCui;
             } else if(etTotal.getText().toString().trim().isEmpty()){
-                etTotal.setError(getString(R.string.camp_gol));
+                tilTotal.setError(getString(R.string.camp_gol));
                 etTotal.requestFocus();
                 invalidField = etTotal;
             } else if(etTVA.getText().toString().trim().isEmpty()){
-                etTVA.setError(getString(R.string.camp_gol));
+                tilTVA.setError(getString(R.string.camp_gol));
                 etTVA.requestFocus();
                 invalidField = etTVA;
             }
@@ -160,6 +176,7 @@ public class PreviewReceiptDataActivity extends AppCompatActivity {
             List<ReceiptItem> updatedItems = new ArrayList<>();
             for (int i = 0; i < llItemsContainer.getChildCount(); i++) {
                 View card = llItemsContainer.getChildAt(i);
+                TextInputLayout tilName = card.findViewById(R.id.tilItemName);
                 EditText etName = card.findViewById(R.id.etItemName);
                 EditText etQty = card.findViewById(R.id.etItemQty);
                 EditText etUnit = card.findViewById(R.id.etItemUnit);
@@ -167,9 +184,10 @@ public class PreviewReceiptDataActivity extends AppCompatActivity {
                 EditText etGrossUnit = card.findViewById(R.id.etItemGrossUnit);
                 EditText etGrossLine = card.findViewById(R.id.etItemGrossLine);
 
+                tilName.setError(null);
                 String name = etName.getText().toString().trim();
                 if (name.isEmpty()) {
-                    etName.setError(getString(R.string.camp_gol));
+                    tilName.setError(getString(R.string.camp_gol));
                     etName.requestFocus();
                     return;
                 }
@@ -227,7 +245,9 @@ public class PreviewReceiptDataActivity extends AppCompatActivity {
     private void addItemView(ReceiptItem item) {
         View card = getLayoutInflater().inflate(R.layout.item_receipt_product_edit, llItemsContainer, false);
 
+        TextInputLayout tilItemName = card.findViewById(R.id.tilItemName);
         EditText etItemName = card.findViewById(R.id.etItemName);
+        clearErrorOnType(tilItemName, etItemName);
         EditText etItemQty = card.findViewById(R.id.etItemQty);
         EditText etItemUnit = card.findViewById(R.id.etItemUnit);
         EditText etItemVatLetter = card.findViewById(R.id.etItemVatLetter);
@@ -310,9 +330,15 @@ public class PreviewReceiptDataActivity extends AppCompatActivity {
     }
 
     private void setupControls(){
+        tilTotal = findViewById(R.id.tilTotal);
+        tilTVA = findViewById(R.id.tilTVA);
+        tilClientCui = findViewById(R.id.tilClientCui);
         etTotal = findViewById(R.id.etTotal);
         etTVA = findViewById(R.id.etTVA);
         etClientCui = findViewById(R.id.etClientCui);
+        clearErrorOnType(tilClientCui, etClientCui);
+        clearErrorOnType(tilTotal, etTotal);
+        clearErrorOnType(tilTVA, etTVA);
         dtData = findViewById(R.id.dpData);
         btnToInvoice = findViewById(R.id.btnToInvoice);
 
@@ -322,6 +348,23 @@ public class PreviewReceiptDataActivity extends AppCompatActivity {
 
         llVatContainer = findViewById(R.id.llVatContainer);
         tvVatHeader = findViewById(R.id.tvVatHeader);
+    }
+
+    private void clearErrorOnType(TextInputLayout til, EditText et) {
+        et.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                if (til != null && til.getError() != null) {
+                    til.setError(null);
+                }
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {}
+        });
     }
 
     @Override

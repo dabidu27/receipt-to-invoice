@@ -106,6 +106,8 @@ public class RegisterActivity extends AppCompatActivity {
         registerProgressBar = findViewById(R.id.registerProgressBar);
         etSocialCapital = findViewById(R.id.etRegisterSocialCapital);
         etInvoiceSeries = findViewById(R.id.etRegisterInvoiceSeries);
+        clearErrorOnType(findViewById(R.id.tilRegisterSocialCapital), etSocialCapital);
+        clearErrorOnType(findViewById(R.id.tilRegisterInvoiceSeries), etInvoiceSeries);
         llRegisterIbanContainer = findViewById(R.id.llRegisterIbanContainer);
         btnAddIban = findViewById(R.id.btnAddIban);
         //Set up the remove visibility on the default first iban row
@@ -163,8 +165,7 @@ public class RegisterActivity extends AppCompatActivity {
                     if(errorSnackbar != null)
                         errorSnackbar.dismiss();
                     errorSnackbar = Snackbar.make(findViewById(R.id.main), authUiState.errorMessage, Snackbar.LENGTH_INDEFINITE)
-                            .setAnchorView(btnRegister)
-                            .setAction("Incearca din nou", v -> {
+                            .setAction(R.string.retry_action, v -> {
                                 RegisterActivity.this.tryRegister();
                             });
                     errorSnackbar.show();
@@ -212,8 +213,13 @@ public class RegisterActivity extends AppCompatActivity {
 
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
-                if (til.getError() != null) {
+                if (til != null && til.getError() != null) {
                     til.setError(null);
+                }
+                if(errorSnackbar != null){
+                    errorSnackbar.dismiss();
+                    errorSnackbar = null;
+                    viewModel.toIdle();
                 }
             }
 
@@ -232,15 +238,15 @@ public class RegisterActivity extends AppCompatActivity {
         String cui = etCui.getText().toString().trim();
 
         if(email.isEmpty()){
-            tilEmail.setError("Email-ul este obligatoriu");
+            tilEmail.setError(getString(R.string.error_email_required));
             etEmail.requestFocus();
             return;
         }else if (password.isEmpty()){
-            tilPassword.setError("Parola este obligatorie");
+            tilPassword.setError(getString(R.string.error_password_required));
             etPassword.requestFocus();
             return;
         }else if (cui.isEmpty()){
-            tilCui.setError("CUI-ul este obligatoriu");
+            tilCui.setError(getString(R.string.error_cui_required));
             etCui.requestFocus();
             return;
         }
@@ -269,11 +275,22 @@ public class RegisterActivity extends AppCompatActivity {
 
     //Add functionality to the remove button on an iban row
     private void setupIbanItem(View ibanItem){
+        TextInputLayout tilIban = ibanItem.findViewById(R.id.tilRegisterIban);
+        TextInputEditText etIban = ibanItem.findViewById(R.id.etRegisterIban);
+        if (etIban != null) {
+            clearErrorOnType(tilIban, etIban);
+        }
+
         MaterialButton btnRemove = ibanItem.findViewById(R.id.btnRemoveIban);
         if(btnRemove != null)
             btnRemove.setOnClickListener(v -> {
                 llRegisterIbanContainer.removeView(ibanItem);
                 updateRemoveVisibility();
+                if (errorSnackbar != null) {
+                    errorSnackbar.dismiss();
+                    errorSnackbar = null;
+                    viewModel.toIdle();
+                }
             });
     }
 

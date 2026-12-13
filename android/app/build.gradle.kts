@@ -50,4 +50,5 @@ dependencies {
     //Optional: logs requests and responses in Logcat while developing
     implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
+    implementation("com.github.chrisbanes:PhotoView:2.3.0")
 }

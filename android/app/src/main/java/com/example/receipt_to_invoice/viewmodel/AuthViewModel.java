@@ -57,4 +57,8 @@ public class AuthViewModel extends ViewModel {
             }
         });
     }
+
+    public void toIdle(){
+        authUiState.setValue(AuthUiState.idle());
+    }
 }

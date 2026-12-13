@@ -43,6 +43,7 @@
 
         <!-- Product Name -->
         <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilItemName"
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

@@ -50,8 +50,10 @@ public class InvoiceListAdapter extends ListAdapter<InvoiceSummaryDto, InvoiceLi
 
         InvoiceSummaryDto invoice = getItem(position);
 
-        holder.tvTitle.setText(invoice.getFormattedNumber() + "  ·  " + invoice.clientName); //formatted number also includes the series
-        holder.tvSubtitle.setText(invoice.getFormattedDate() + "  ·  " + invoice.total + " RON");
+        holder.tvTitle.setText(holder.itemView.getContext().getString(
+                R.string.invoice_row_title_format, invoice.getFormattedNumber(), invoice.clientName)); //formatted number also includes the series
+        holder.tvSubtitle.setText(holder.itemView.getContext().getString(
+                R.string.invoice_row_subtitle_format, invoice.getFormattedDate(), invoice.total));
     }
 
     public class InvoiceViewHolder extends RecyclerView.ViewHolder {

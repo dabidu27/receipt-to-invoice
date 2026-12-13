@@ -2,7 +2,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="UTF-8"/>
-  <title th:text="${v.title()}">Invoice</title>
+  <title th:text="${v.title()}">Factură</title>
   <style>
     @page {
       size: A4 portrait;
@@ -228,7 +228,7 @@
 </head>
 <body>
 
-<div class="banner" th:if="${v.preview()}">PREVIEW - not an issued invoice</div>
+<div class="banner" th:if="${v.preview()}">PREVIZUALIZARE - nu reprezintă o factură emisă</div>
 
 <!-- 1. SUPPLIER & CLIENT HEADER -->
 <table class="parties-table">
@@ -238,7 +238,7 @@
       <div>C.I.F. : <span th:text="${v.seller().cui}">RO11997009</span></div>
       <div>Nr ord reg com : <span th:text="${v.seller().regNumber != null and !#strings.isEmpty(v.seller().regNumber) ? v.seller().regNumber : '-'}">-</span></div>
       <div>Sediul : <span th:text="${v.seller().address}">Str.Nicolae Mantu nr. 30</span></div>
-      <div>Judet : <span th:text="${v.seller().county != null and !#strings.isEmpty(v.seller().county) ? v.seller().county : '-'}">-</span></div>
+      <div>Județ : <span th:text="${v.seller().county != null and !#strings.isEmpty(v.seller().county) ? v.seller().county : '-'}">-</span></div>
       <th:block th:if="${v.seller().ibanBankAccount != null and !#maps.isEmpty(v.seller().ibanBankAccount)}"
                 th:each="entry : ${v.seller().ibanBankAccount}">
         <div>Cont : <span th:text="${entry.key}">RO41 RNCB 0141 0328 4583 0001</span></div>
@@ -252,16 +252,16 @@
 
       <div>Capital Social : <span th:text="${v.seller().socialCapital != null ? #numbers.formatDecimal(v.seller().socialCapital, 1, 2) + ' RON' : '-'}">-</span></div>
       <div>Tel : <span th:text="${v.seller().phone != null and !#strings.isEmpty(v.seller().phone) ? v.seller().phone : '-'}">-</span></div>
-      <div>Tel : <span th:text="${v.seller().phone != null and !#strings.isEmpty(v.seller().phone) ? v.seller().phone : '-'}">-</span></div>
+      <div>Fax : <span th:text="${v.seller().phone != null and !#strings.isEmpty(v.seller().phone) ? v.seller().phone : '-'}">-</span></div>
       <div>Livrare din : -</div>
     </td>
 
     <td class="party-right">
-      <div>Cumparator : <span th:text="${v.buyer().name()}">GEORGIANA &amp; FLORIN SRL</span></div>
+      <div>Cumpărător : <span th:text="${v.buyer().name()}">GEORGIANA &amp; FLORIN SRL</span></div>
       <div>C.I.F. : <span th:text="${v.buyer().cui()}">RO 34265371</span></div>
       <div>Nr ord reg com : <span th:text="${v.buyer().regNumber() != null and !#strings.isEmpty(v.buyer().regNumber()) ? v.buyer().regNumber() : '-'}">-</span></div>
       <div>Sediul : <span th:text="${v.buyer().address()}">SAT JINA COM. JINA, , NR. 384</span></div>
-      <div>Judet : <span th:text="${v.buyer().county() != null and !#strings.isEmpty(v.buyer().county()) ? v.buyer().county() : '-'}">-</span></div>
+      <div>Județ : <span th:text="${v.buyer().county() != null and !#strings.isEmpty(v.buyer().county()) ? v.buyer().county() : '-'}">-</span></div>
       <div>Cont : -</div>
       <div>Banca : -</div>
     </td>
@@ -269,8 +269,8 @@
 </table>
 
 <!-- 2. DOCUMENT TITLE & METADATA -->
-<div class="doc-title" th:text="${v.title() != null ? v.title() : 'NOTA DE INFORMARE'}">
-  NOTA DE INFORMARE
+<div class="doc-title" th:text="${v.title() != null ? v.title() : 'NOTĂ DE INFORMARE'}">
+  NOTĂ DE INFORMARE
 </div>
 
 <table class="meta-table">
@@ -283,7 +283,7 @@
     <td class="meta-value" th:text="${v.number()}">0001051</td>
   </tr>
   <tr>
-    <td class="meta-label">DATA (zi/luna/an) :</td>
+    <td class="meta-label">DATA (zi/lună/an) :</td>
     <td class="meta-value" th:text="${v.date()}">04 - 11 - 2026</td>
   </tr>
 </table>
@@ -310,7 +310,7 @@
     <th>Denumirea produselor sau a serviciilor</th>
     <th>U.M.</th>
     <th>Cant</th>
-    <th>Pret unitar<br/>(fara T.V.A.)<br/>-RON-</th>
+    <th>Preț unitar<br/>(fără T.V.A.)<br/>-RON-</th>
     <th>Valoare<br/><br/>-RON-</th>
     <th>Valoarea T.V.A.<br/><br/>-RON-</th>
   </tr>
@@ -377,12 +377,12 @@
 
   <tr class="footer-top-border">
     <td rowspan="2" style="padding-top: 4px;">
-      Semnatura si stampila<br/>furnizorului:
+      Semnătura și ștampila<br/>furnizorului:
     </td>
     <td rowspan="2" style="padding-top: 3px; line-height: 1.55;">
       <div>Numele Delegatului : -</div>
       <div>Act Delegat : -</div>
-      <div>Semnatura :</div>
+      <div>Semnătura :</div>
     </td>
     <td class="total-label-cell" style="height: 7.5mm;">TOTAL</td>
     <td class="total-value-cell" th:text="${v.netTotal()}">496.09</td>
@@ -415,7 +415,7 @@
     <td style="width: 60%; text-align: left;">
       Punct de lucru Galati, str. Nicolae Mantu nr. 30 : Adamita Laurentiu &#160;1690811170349    </td>
     <td style="width: 40%; text-align: left;">
-      Semnatura de primire : ..........
+      Semnătura de primire : ..........
     </td>
   </tr>
 </table>

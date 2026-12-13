@@ -10,23 +10,16 @@
 
     <include layout="@layout/include_top_app_bar" />
 
-    <!-- the page scrolls if it is taller than the screen -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <ScrollView
+        <com.github.chrisbanes.photoview.PhotoView
+            android:id="@+id/pageView"
             android:layout_width="match_parent"
-            android:layout_height="match_parent">
-
-            <ImageView
-                android:id="@+id/pageView"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:adjustViewBounds="true"
-                android:contentDescription="@string/invoice_preview" />
-        </ScrollView>
+            android:layout_height="match_parent"
+            android:contentDescription="@string/invoice_preview" />
 
         <ProgressBar
             android:id="@+id/pdfPreviewProgressBar"

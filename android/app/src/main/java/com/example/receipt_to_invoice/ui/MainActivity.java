@@ -109,7 +109,7 @@ public class MainActivity extends AppCompatActivity implements InvoiceListAdapte
 //            }
 //        });
 
-        setTitle("Receipt to Invoice");
+        setTitle(R.string.app_name);
 
         viewModel = new ViewModelProvider(this).get(InvoiceViewModel.class);
 
@@ -150,7 +150,7 @@ public class MainActivity extends AppCompatActivity implements InvoiceListAdapte
                         errorSnackbar.dismiss();
                     errorSnackbar = Snackbar.make(findViewById(R.id.main), invoiceUiState.errorMessage, Snackbar.LENGTH_INDEFINITE)
                             .setAnchorView(findViewById(R.id.fabAddInvoice))
-                            .setAction("Incearca din nou", v -> viewModel.retryLastAction());
+                            .setAction(R.string.retry_action, v -> viewModel.retryLastAction());
                     errorSnackbar.show();
                 }else if(invoiceUiState.status == InvoiceUiState.STATUS.SUCCESS){
                     adapter.submitList(invoiceUiState.invoices);
@@ -297,15 +297,17 @@ public class MainActivity extends AppCompatActivity implements InvoiceListAdapte
     @Override
     public void onLongClick(InvoiceSummaryDto invoiceSummaryDto, int position) {
 
-        AlertDialog.Builder builder = new AlertDialog.Builder(this).setTitle("Sterge").setMessage("Ești sigur că vrei să ștergi această factură?");
-        builder.setPositiveButton("Yes", new DialogInterface.OnClickListener() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this)
+                .setTitle(R.string.delete_invoice_title)
+                .setMessage(R.string.delete_invoice_message);
+        builder.setPositiveButton(R.string.yes, new DialogInterface.OnClickListener() {
             @Override
             public void onClick(DialogInterface dialog, int which) {
                 viewModel.deleteInvoice(invoiceSummaryDto.id);
             }
         });
 
-        builder.setNegativeButton("No", null);
+        builder.setNegativeButton(R.string.no, null);
 
         builder.show();
     }

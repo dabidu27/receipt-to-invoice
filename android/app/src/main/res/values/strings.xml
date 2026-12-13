@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">receipt_to_invoice</string>
+    <string name="app_name">Bon la Factură</string>
     <string name="popup_camera">Fă o poză</string>
     <string name="popup_gallery">Alege din galerie</string>
     <string name="hello_world">Salut, lume!</string>
@@ -69,4 +69,18 @@
     <string name="register_button">Înregistrează-te</string>
     <string name="no_account_prompt">Nu ai cont? Înregistrează-te</string>
     <string name="have_account_prompt">Ai deja cont? Autentifică-te</string>
+
+    <!-- Common & Dashboard strings -->
+    <string name="retry_action">Încearcă din nou</string>
+    <string name="menu_logout">Deconectare</string>
+    <string name="delete_invoice_title">Șterge</string>
+    <string name="delete_invoice_message">Ești sigur că vrei să ștergi această factură?</string>
+    <string name="yes">Da</string>
+    <string name="no">Nu</string>
+    <string name="error_email_required">Email-ul este obligatoriu</string>
+    <string name="error_password_required">Parola este obligatorie</string>
+    <string name="error_cui_required">CUI-ul este obligatoriu</string>
+    <string name="currency_ron">RON</string>
+    <string name="invoice_row_title_format">%1$s  ·  %2$s</string>
+    <string name="invoice_row_subtitle_format">%1$s  ·  %2$s RON</string>
 </resources>

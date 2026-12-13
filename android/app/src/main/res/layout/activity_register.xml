@@ -119,7 +119,7 @@
             android:layout_marginTop="16dp"
             android:hint="@string/social_capital_label"
             app:helperText="@string/social_capital_helper"
-            app:suffixText="RON"
+            app:suffixText="@string/currency_ron"
             app:layout_constraintBottom_toTopOf="@id/tilRegisterInvoiceSeries"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"

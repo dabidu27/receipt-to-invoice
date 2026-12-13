@@ -33,6 +33,7 @@ import com.example.receipt_to_invoice.R;
 import com.example.receipt_to_invoice.data.model.ReceiptDataDto;
 import com.example.receipt_to_invoice.ui.uistate.PreviewUiState;
 import com.example.receipt_to_invoice.viewmodel.PreviewViewModel;
+import com.github.chrisbanes.photoview.PhotoView;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.mlkit.vision.common.InputImage;
@@ -116,7 +117,7 @@ public class PdfPreviewActivity extends AppCompatActivity {
                         errorSnackbar.dismiss();
                     errorSnackbar = Snackbar.make(findViewById(R.id.main), previewUiState.errorMessage, Snackbar.LENGTH_INDEFINITE)
                             .setAnchorView(saveButton)
-                            .setAction("Incearca din nou", v -> {
+                            .setAction(R.string.retry_action, v -> {
                                 viewModel.retryLastAction();
                             });
                     errorSnackbar.show();
@@ -293,7 +294,7 @@ public class PdfPreviewActivity extends AppCompatActivity {
                 if (isFinishing() || isDestroyed()) return;
                 Snackbar.make(findViewById(R.id.main), getString(R.string.save_failed_with_error, e.getMessage()), Snackbar.LENGTH_INDEFINITE)
                         .setAnchorView(saveButton)
-                        .setAction("Incearca din nou", v -> executor.execute(() -> savePdfToDownloads(file, fileName))) //retry also on background thread
+                        .setAction(R.string.retry_action, v -> executor.execute(() -> savePdfToDownloads(file, fileName))) //retry also on background thread
                         .show();
             });
         }
@@ -319,7 +320,7 @@ public class PdfPreviewActivity extends AppCompatActivity {
                 if (isFinishing() || isDestroyed()) return;
                 Snackbar.make(findViewById(R.id.main), getString(R.string.error_loading_asset, e.getMessage()), Snackbar.LENGTH_SHORT)
                         .setAnchorView(saveButton)
-                        .setAction("Incearca din nou", v -> copyToCache(pdfBytes, name))
+                        .setAction(R.string.retry_action, v -> copyToCache(pdfBytes, name))
                         .show();
             });
         }
@@ -348,7 +349,7 @@ public class PdfPreviewActivity extends AppCompatActivity {
                 //Now, the bitmap has the content we want, so we display it inside the image view
                 mainHandler.post(() -> {
                     if (isFinishing() || isDestroyed()) return;
-                    ImageView pageView = findViewById(R.id.pageView);
+                    PhotoView pageView = findViewById(R.id.pageView);
                     pageView.setImageBitmap(bitmap);
                 });
 
@@ -357,7 +358,7 @@ public class PdfPreviewActivity extends AppCompatActivity {
                     if (isFinishing() || isDestroyed()) return;
                     Snackbar.make(findViewById(R.id.main), getString(R.string.failed_to_render_pdf, e.getMessage()), Snackbar.LENGTH_INDEFINITE)
                             .setAnchorView(saveButton)
-                            .setAction("Incearca din nou", v -> executor.execute(() -> renderPdf(pdfFile))) //retry also on background thread
+                            .setAction(R.string.retry_action, v -> executor.execute(() -> renderPdf(pdfFile))) //retry also on background thread
                             .show();
                 });
             }
