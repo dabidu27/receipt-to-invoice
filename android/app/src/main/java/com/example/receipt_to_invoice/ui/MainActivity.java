@@ -116,14 +116,36 @@ public class MainActivity extends AppCompatActivity implements InvoiceListAdapte
 
         rvInvoices = findViewById(R.id.rvInvoices);
         adapter = new InvoiceListAdapter(this);
-        rvInvoices.setLayoutManager(new LinearLayoutManager(this));
+        LinearLayoutManager linearLayoutManager = new LinearLayoutManager(this);
+        rvInvoices.setLayoutManager(linearLayoutManager);
         rvInvoices.setAdapter(adapter);
+
+        //We check when the summaries reach the bottom of the page,
+        rvInvoices.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
+                super.onScrolled(recyclerView, dx, dy);
+                //Ignore upwards scrolls
+                if(dy <= 0)
+                    return;
+
+                //Get the total number of rows currently inside the recycler view
+                int totalItemCount = linearLayoutManager.getItemCount();
+                //Find the position of the last visible row
+                int lastVisibleItem = linearLayoutManager.findLastVisibleItemPosition();
+
+                //If the user enter the last 5 items, we load the next summaries
+                if(totalItemCount > 0 && lastVisibleItem != RecyclerView.NO_POSITION && lastVisibleItem >= totalItemCount - 5)
+                    viewModel.loadNextPage();
+            }
+        });
 
         tv0Records = findViewById(R.id.tv0Records);
 
         progressBar = findViewById(R.id.progressBar);
 
         //Call refresh invoices when the activity is first entered, and then when we come back after adding a new invoice
+        //We grab the first page (refresh invoices resets page to 0)
         if(savedInstanceState == null)
             viewModel.refreshInvoices();
 
@@ -369,6 +391,8 @@ public class MainActivity extends AppCompatActivity implements InvoiceListAdapte
     //Because we put the FLAG_ACTIVITY_CLEAR_TOP | FLAG_ACTIVITY_SINGLE_TOP flags on the intent to reopen the MainActivity from PdfPreviewActivity when we save a new file + invoice summary
     //Instead of the activity being recreated, we return to the same instance of the activity that was left in the stack
     //And we are also handed the intent with which the activity was opened
+
+    //As the summaries are ordered newest to olders, the newly added one will be on the first page, so we call refresh invoices (not load next page) to reset currentPage to 0 and grab the first page
     @Override
     protected void onNewIntent(@NonNull Intent intent) {
         super.onNewIntent(intent);

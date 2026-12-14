@@ -5,6 +5,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import ro.receipt.backend.dtos.summary.PagedSummaryResponseDto;
 import ro.receipt.backend.dtos.summary.SummaryResponseDto;
 import ro.receipt.backend.entity.Summary;
 import ro.receipt.backend.service.SummaryService;
@@ -24,9 +25,12 @@ public class SummaryController {
 
     @GetMapping
     @ResponseStatus(HttpStatus.OK)
-    public List<SummaryResponseDto> getAllSummaries(@AuthenticationPrincipal Jwt jwt){
+    public PagedSummaryResponseDto getSummaries(@AuthenticationPrincipal Jwt jwt, @RequestParam(defaultValue = "0")int page, @RequestParam(defaultValue = "20") int size){
+        if (page < 0 || size < 1 || size > 100) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "page must be >= 0 and size must be between 1 and 100");
+        }
         long firmId = Long.parseLong(jwt.getSubject());
-        return summaryService.getAllSummaries(firmId).stream().map(SummaryResponseDto::from).toList();
+        return summaryService.getSummaries(firmId, page, size);
     }
 
     @DeleteMapping("/delete/{id}")

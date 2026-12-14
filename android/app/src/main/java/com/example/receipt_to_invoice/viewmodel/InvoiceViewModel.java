@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel;
 
 import com.example.receipt_to_invoice.data.model.InvoiceSummaryDto;
 import com.example.receipt_to_invoice.data.model.LogoutRequestDTO;
+import com.example.receipt_to_invoice.data.model.PagedSummaryDto;
 import com.example.receipt_to_invoice.data.repository.AuthRepository;
 import com.example.receipt_to_invoice.data.repository.InvoiceRepository;
 import com.example.receipt_to_invoice.ui.uistate.AuthUiState;
@@ -42,6 +43,14 @@ public class InvoiceViewModel extends ViewModel {
 
     private final MutableLiveData<MainEvent> events = new MutableLiveData<>();
 
+    //The UIState should hold stuff related to UI drawing (what is/will be drawn on screen), so we can hold these fields in the view model
+    public static final int PAGE_SIZE = 20;
+    private int currentPage = 0;
+    private boolean hasNext = true;
+    //The LOADING UIState is for the UI to know what it should draw (a spinner or not for example)
+    //This field is for when we repeatedly scroll at the bottom, and we want to load a new page only once, not more times
+    private boolean loadInFlight = false;
+
     public LiveData<MainEvent> getEvents(){
         return events;
     }
@@ -54,25 +63,58 @@ public class InvoiceViewModel extends ViewModel {
     public InvoiceViewModel() {
     }
 
-    public void refreshInvoices() {
+    public void refreshInvoices() {//Refresh the first page of invoices, called after a new write to display the new summary - because the summaries are ordered by newest to first, the new summary will alwasy be on page 0
+
+        //Reset the page (and has next), to grab page 0
+
+        this.currentPage = 0;
+        this.hasNext = true;
 
         lastAction = this::refreshInvoices;
 
         invoiceUiState.setValue(InvoiceUiState.loading());
 
+        //Load the first page
+        this.loadNextPage();
+    }
+
+    public void loadNextPage(){ //Get a page of invoices
+
+        if(!this.hasNext || loadInFlight)
+            return; //Nothing to load or we are already loading the page
+
+        lastAction = this::loadNextPage;
+
+        invoiceUiState.setValue(InvoiceUiState.loadingWithData(currentInvoices()));
+        loadInFlight = true;
+
         //Use the Repository to make the api call
         repository.fetchInvoices(new InvoiceRepository.LoadCallback() {
             @Override
-            public void onSuccess(List<InvoiceSummaryDto> invoiceSummaries) {
-                invoiceUiState.setValue(InvoiceUiState.success(invoiceSummaries));
+            public void onSuccess(PagedSummaryDto pagedSummary) {
+                List<InvoiceSummaryDto> invoices = pagedSummary.getItems();
+                int page = pagedSummary.getPage();
+                boolean hasNext = pagedSummary.isHasNext();
+                //Append the new page results to all the current pages results
+                List<InvoiceSummaryDto> currentInvoices = currentInvoices();
+                if(currentInvoices == null){
+                    currentInvoices = new ArrayList<>();
+                }
+                currentInvoices.addAll(invoices);
+                invoiceUiState.setValue(InvoiceUiState.success(new ArrayList<>(currentInvoices)));
                 lastAction = null; //no action to retry, because the action was a success
+
+                currentPage = page + 1;
+                InvoiceViewModel.this.hasNext = hasNext;
+                loadInFlight = false;
             }
 
             @Override
             public void onError(String message) {
-                invoiceUiState.setValue(InvoiceUiState.error(message));
+                invoiceUiState.setValue(InvoiceUiState.error(message, currentInvoices()));
+                loadInFlight = false;
             }
-        });
+        }, currentPage, PAGE_SIZE);
     }
 
     public void deleteInvoice(long id){
@@ -93,7 +135,7 @@ public class InvoiceViewModel extends ViewModel {
 
             @Override
             public void onError(String message) {
-                invoiceUiState.setValue(InvoiceUiState.error(message));
+                invoiceUiState.setValue(InvoiceUiState.error(message, currentInvoices()));
             }
         });
     }
@@ -115,7 +157,7 @@ public class InvoiceViewModel extends ViewModel {
 
             @Override
             public void onError(String message) {
-                invoiceUiState.postValue(InvoiceUiState.error(message));
+                invoiceUiState.postValue(InvoiceUiState.error(message, currentInvoices));
             }
         });
 
@@ -144,7 +186,7 @@ public class InvoiceViewModel extends ViewModel {
 
             @Override
             public void onError(String message) {
-                invoiceUiState.setValue(InvoiceUiState.error(message));
+                invoiceUiState.setValue(InvoiceUiState.error(message, currentInvoices()));
             }
         });
     }

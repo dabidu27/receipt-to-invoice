@@ -4,6 +4,7 @@ import com.example.receipt_to_invoice.data.model.InvoiceSummaryDto;
 import com.example.receipt_to_invoice.data.model.LoginRequestDTO;
 import com.example.receipt_to_invoice.data.model.LoginResponseDTO;
 import com.example.receipt_to_invoice.data.model.LogoutRequestDTO;
+import com.example.receipt_to_invoice.data.model.PagedSummaryDto;
 import com.example.receipt_to_invoice.data.model.ReceiptDataDto;
 import com.example.receipt_to_invoice.data.model.RegisterRequestDTO;
 import com.example.receipt_to_invoice.data.model.RegisterResponseDTO;
@@ -20,12 +21,13 @@ import retrofit2.http.Header;
 import retrofit2.http.Headers;
 import retrofit2.http.POST;
 import retrofit2.http.Path;
+import retrofit2.http.Query;
 import retrofit2.http.Streaming;
 
 public interface InvoiceSummaryApi {
 
     @GET("/api/summary")
-    Call<List<InvoiceSummaryDto>> getInvoicesSummaries();
+    Call<PagedSummaryDto> getInvoicesSummaries(@Query("page") int page, @Query("size") int size);
 
     @DELETE("api/summary/delete/{id}")
     Call<Void> deleteInvoiceSummary(@Path("id") long id);

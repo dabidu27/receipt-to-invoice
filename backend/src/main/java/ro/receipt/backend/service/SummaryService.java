@@ -6,12 +6,17 @@ import org.slf4j.Logger;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.cache.annotation.Caching;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 import ro.receipt.backend.client.StorageClient;
+import ro.receipt.backend.dtos.summary.PagedSummaryResponseDto;
+import ro.receipt.backend.dtos.summary.SummaryResponseDto;
 import ro.receipt.backend.entity.Summary;
 import ro.receipt.backend.repository.SummaryRepository;
 
@@ -32,9 +37,14 @@ public class SummaryService {
         this.storageClient = storageClient;
     }
 
-    @Cacheable(value = "invoiceSummaries", key="#firmId")
-    public List<Summary> getAllSummaries(Long firmId){
-        return summaryRepository.findAllByFirmIdOrderByCreatedAtDesc(firmId);
+    @Cacheable(value = "invoiceSummaries", key="#firmId", condition = "#page==0 && #size==20") //Cache only page 0 - it is the most shown page, and the only 1 that is always grabbed - further more, we could cache on firmId-page, so every page for each firm, but CacheEvict does not support composite keys, so we would have to evict the whole cache, for each firm, at every evict
+    public PagedSummaryResponseDto getSummaries(Long firmId, int page, int size){
+        Pageable pageAndSize = PageRequest.of(page, size); //Pack the page and size into a Pageable
+        //Grab a "slice" from the DB - the slice packs, among other stuff, the actual data we retrive from the db (the content) and if there is more data for the next slice (hasNext)
+        Slice<Summary> slice = summaryRepository.findAllByFirmIdOrderByCreatedAtDescIdDesc(firmId, pageAndSize);
+        //Unpack the actual content, to create the items array (the List<SummaryResponseDto))
+        List<SummaryResponseDto> summaries = slice.getContent().stream().map(s -> SummaryResponseDto.from(s)).toList();
+        return new PagedSummaryResponseDto(summaries, page, slice.hasNext());
     }
 
     @Caching(evict = {

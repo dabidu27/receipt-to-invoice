@@ -12,6 +12,7 @@ import androidx.lifecycle.MutableLiveData;
 import com.example.receipt_to_invoice.ReceiptToInvoiceApp;
 import com.example.receipt_to_invoice.data.api.ApiClient;
 import com.example.receipt_to_invoice.data.model.InvoiceSummaryDto;
+import com.example.receipt_to_invoice.data.model.PagedSummaryDto;
 
 import java.io.BufferedOutputStream;
 import java.io.ByteArrayOutputStream;
@@ -35,7 +36,7 @@ public class InvoiceRepository {
     private final ExecutorService ioThread = Executors.newSingleThreadExecutor();
 
     public interface LoadCallback{
-        void onSuccess(List<InvoiceSummaryDto> invoiceSummaries);
+        void onSuccess(PagedSummaryDto pagedSummary);
         void onError(String message);
     }
 
@@ -64,16 +65,16 @@ public class InvoiceRepository {
     }
 
     //The ApiClient is only instantiated once. We need the data fetched more times, so we don't fetch the data inside the constructor, we wrap it into a reusable function called by the viewmodel
-    public void fetchInvoices(LoadCallback loadCallback){
-        //Load invoice summaries from db with backend api call//
-        ApiClient.getInstance().getInvoiceSummaryApi().getInvoicesSummaries().enqueue(new Callback<List<InvoiceSummaryDto>>() {
+    public void fetchInvoices(LoadCallback loadCallback, int page, int size){ //Paginated
+        //Load invoice summaries from db with backend api call
+        ApiClient.getInstance().getInvoiceSummaryApi().getInvoicesSummaries(page, size).enqueue(new Callback<PagedSummaryDto>() {
             @Override
-            public void onResponse(Call<List<InvoiceSummaryDto>> call, Response<List<InvoiceSummaryDto>> response) {
+            public void onResponse(Call<PagedSummaryDto> call, Response<PagedSummaryDto> response) {
                 if(response.isSuccessful() && response.body() != null){
                     //Extract body response
-                    List<InvoiceSummaryDto> invoiceSummaries = response.body();
+                    PagedSummaryDto pagedSummaryDto = response.body();
                     if(loadCallback != null)
-                        loadCallback.onSuccess(invoiceSummaries);
+                        loadCallback.onSuccess(pagedSummaryDto);
                 }else{
                     if(loadCallback != null)
                         loadCallback.onError("Server error: " + response.code());
@@ -81,7 +82,7 @@ public class InvoiceRepository {
             }
 
             @Override
-            public void onFailure(Call<List<InvoiceSummaryDto>> call, Throwable throwable) {
+            public void onFailure(Call<PagedSummaryDto> call, Throwable throwable) {
                 if(loadCallback != null){
                     loadCallback.onError("Server error: " + throwable.getMessage());
                 }

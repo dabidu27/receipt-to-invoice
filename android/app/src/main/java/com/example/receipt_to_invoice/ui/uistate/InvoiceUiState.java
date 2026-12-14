@@ -27,8 +27,8 @@ public class InvoiceUiState {
         return new InvoiceUiState(STATUS.LOADING, invoices, null);
     }
 
-    public static InvoiceUiState error(String errorMessage){
-        return new InvoiceUiState(STATUS.ERROR, null, errorMessage);
+    public static InvoiceUiState error(String errorMessage, List<InvoiceSummaryDto> currentInvoices){ //Keep track of currentInvoices to not lose previous pages in case of retry for a +1 page
+        return new InvoiceUiState(STATUS.ERROR, currentInvoices, errorMessage);
     }
 
     public static InvoiceUiState success(List<InvoiceSummaryDto> invoices){
