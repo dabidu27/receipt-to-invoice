@@ -10,4 +10,5 @@ public interface FirmRepository extends JpaRepository<Firm, Long> {
     boolean existsByEmail(String email);
     boolean existsByCui(String cui);
     Optional<Firm> findByEmail(String email);
+
 }

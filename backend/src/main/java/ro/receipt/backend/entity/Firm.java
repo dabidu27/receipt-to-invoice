@@ -98,4 +98,16 @@ public class Firm {
     public String getSocialCapital(){
         return socialCapital;
     }
+
+    public void setSocialCapital(String socialCapital) {
+        this.socialCapital = socialCapital;
+    }
+
+    public void setIbanBankAccount(Map<String, String> ibanBankAccount) {
+        this.ibanBankAccount = ibanBankAccount;
+    }
+
+    public void setInvoiceSeries(String invoiceSeries) {
+        this.invoiceSeries = invoiceSeries;
+    }
 }

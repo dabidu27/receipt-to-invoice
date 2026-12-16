@@ -376,6 +376,10 @@ public class MainActivity extends AppCompatActivity implements InvoiceListAdapte
             viewModel.logout(new LogoutRequestDTO(refreshToken));
 
             return true;
+        }else if(id == R.id.menu_edit){
+            Intent intent = new Intent(MainActivity.this, EditActivity.class);
+            startActivity(intent);
+            return true;
         }
         return super.onOptionsItemSelected(item);
     }

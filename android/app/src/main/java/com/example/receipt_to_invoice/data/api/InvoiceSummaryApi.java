@@ -8,6 +8,7 @@ import com.example.receipt_to_invoice.data.model.PagedSummaryDto;
 import com.example.receipt_to_invoice.data.model.ReceiptDataDto;
 import com.example.receipt_to_invoice.data.model.RegisterRequestDTO;
 import com.example.receipt_to_invoice.data.model.RegisterResponseDTO;
+import com.example.receipt_to_invoice.data.model.UpdateMeRequestDto;
 
 import java.util.List;
 import java.util.UUID;
@@ -19,6 +20,7 @@ import retrofit2.http.DELETE;
 import retrofit2.http.GET;
 import retrofit2.http.Header;
 import retrofit2.http.Headers;
+import retrofit2.http.PATCH;
 import retrofit2.http.POST;
 import retrofit2.http.Path;
 import retrofit2.http.Query;
@@ -56,6 +58,9 @@ public interface InvoiceSummaryApi {
     @POST("/api/auth/logout")
     Call<Void> logout(@Body LogoutRequestDTO logoutRequest);
 
-    @GET("/me")
+    @GET("/api/me")
     Call<RegisterResponseDTO> me();
+
+    @PATCH("/api/me")
+    Call<RegisterResponseDTO> updateMe(@Body UpdateMeRequestDto updateMeRequest);
 }
