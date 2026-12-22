@@ -16,6 +16,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 
 import java.io.IOException;
+import java.util.concurrent.TimeUnit;
 
 import okhttp3.Authenticator;
 import okhttp3.MediaType;
@@ -40,7 +41,11 @@ public class TokenRefreshAuthenticator implements Authenticator {
 
     public TokenRefreshAuthenticator(TokenManager tokenManager) {
         this.tokenManager = tokenManager;
-        client = new OkHttpClient.Builder().build();
+        client = new OkHttpClient.Builder()
+                .connectTimeout(30, TimeUnit.SECONDS)
+                .readTimeout(30, TimeUnit.SECONDS)
+                .writeTimeout(30, TimeUnit.SECONDS)
+                .build();
     }
 
     @Nullable
@@ -91,7 +96,7 @@ public class TokenRefreshAuthenticator implements Authenticator {
             JsonObject body = new JsonObject();
             body.addProperty("refreshToken", refreshToken);
             //Build the request
-            Request request = new Request.Builder().url("http://localhost:8080/api/auth/refresh").post(RequestBody.create(gson.toJson(body), MediaType.get("application/json; charset=utf-8"))).build();
+            Request request = new Request.Builder().url("https://receipt-to-invoice.vercel.app/api/auth/refresh").post(RequestBody.create(gson.toJson(body), MediaType.get("application/json; charset=utf-8"))).build();
             try(Response refreshResponse = client.newCall(request).execute()){
                 //If we cannot get the refresh token, it means the session is expired
                 if(!refreshResponse.isSuccessful() || refreshResponse.body() == null){

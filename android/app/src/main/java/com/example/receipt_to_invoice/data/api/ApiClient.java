@@ -6,6 +6,8 @@ import com.example.receipt_to_invoice.tokens.AuthInterceptor;
 import com.example.receipt_to_invoice.tokens.TokenManager;
 import com.example.receipt_to_invoice.tokens.TokenRefreshAuthenticator;
 
+import java.util.concurrent.TimeUnit;
+
 import okhttp3.OkHttpClient;
 import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Retrofit;
@@ -24,11 +26,14 @@ public class ApiClient {
         tokenManager = new TokenManager();
 
         OkHttpClient client = new OkHttpClient.Builder()
+                .connectTimeout(30, TimeUnit.SECONDS)
+                .readTimeout(60, TimeUnit.SECONDS)
+                .writeTimeout(60, TimeUnit.SECONDS)
                 .addInterceptor(new AuthInterceptor(tokenManager))
                 .authenticator(new TokenRefreshAuthenticator(tokenManager))
                 .build();
 
-        Retrofit retrofit = new Retrofit.Builder().baseUrl("http://localhost:8080/").
+        Retrofit retrofit = new Retrofit.Builder().baseUrl("https://receipt-to-invoice.vercel.app/").
                 client(client).
                 addConverterFactory(GsonConverterFactory.create()).build();
         invoiceSummaryApi = retrofit.create(InvoiceSummaryApi.class);
