@@ -255,7 +255,7 @@ public class InvoiceService {
 
         LocalDate date = receiptData.date == null || receiptData.date.isBlank() ? LocalDate.now(ZoneId.of("Europe/Bucharest")) : LocalDate.parse(receiptData.date);
 
-        return new InvoiceDataDto("FACTURA", preview, firmData.getInvoiceSeries(), number == null ? "-" : String.format("%07d", number), date.format(DISPLAY_DATE), firmData, clientData, String.join(" / ", rateLabels), rows, rates, totalsResult.totalNet, totalsResult.totalVat, totalsResult.totalGeneral, null);
+        return new InvoiceDataDto("NOTA DE INFORMARE", preview, firmData.getInvoiceSeries(), number == null ? "-" : String.format("%07d", number), date.format(DISPLAY_DATE), firmData, clientData, String.join(" / ", rateLabels), rows, rates, totalsResult.totalNet, totalsResult.totalVat, totalsResult.totalGeneral, null);
     }
 
     private static List<InvoiceDataDto.RateRow> computeRates(ReceiptData data,
