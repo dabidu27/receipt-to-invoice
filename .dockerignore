@@ -1,8 +1,10 @@
 .env
+**/.env
 .git
 .gitignore
-build/
-.gradle/
-.idea/
-.vscode/
-*.iml
+**/build/
+**/.gradle/
+**/.idea/
+**/.vscode/
+**/*.iml
+node_modules/
