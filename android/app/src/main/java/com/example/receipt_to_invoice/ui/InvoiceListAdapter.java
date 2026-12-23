@@ -52,8 +52,15 @@ public class InvoiceListAdapter extends ListAdapter<InvoiceSummaryDto, InvoiceLi
 
         holder.tvTitle.setText(holder.itemView.getContext().getString(
                 R.string.invoice_row_title_format, invoice.getFormattedNumber(), invoice.clientName)); //formatted number also includes the series
-        holder.tvSubtitle.setText(holder.itemView.getContext().getString(
-                R.string.invoice_row_subtitle_format, invoice.getFormattedDate(), invoice.total));
+        if (invoice.issuedBy != null && !invoice.issuedBy.trim().isEmpty()) {
+            holder.tvSubtitle.setText(holder.itemView.getContext().getString(
+                    R.string.invoice_row_subtitle_with_issuer_format,
+                    invoice.getFormattedDate(), invoice.total, invoice.issuedBy.trim()));
+        } else {
+            holder.tvSubtitle.setText(holder.itemView.getContext().getString(
+                    R.string.invoice_row_subtitle_format,
+                    invoice.getFormattedDate(), invoice.total));
+        }
     }
 
     public class InvoiceViewHolder extends RecyclerView.ViewHolder {

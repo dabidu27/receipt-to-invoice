@@ -43,20 +43,30 @@ public final class ReceiptData implements Serializable {
     /** VAT bracket rows from the receipt's VAT summary table. Never {@code null}; may be empty. */
     public final List<VatRow> vatRows;
 
+    /** Cashier name as printed on the receipt (excluding numeric cashier IDs like "001"). {@code null} if not found. */
+    public final String cashier;
+
     public ReceiptData(String clientCui, String date, String total, String vat,
                        List<ReceiptItem> items, List<VatRow> vatRows) {
+        this(clientCui, date, total, vat, items, vatRows, null);
+    }
+
+    public ReceiptData(String clientCui, String date, String total, String vat,
+                       List<ReceiptItem> items, List<VatRow> vatRows, String cashier) {
         this.clientCui = clientCui;
         this.date      = date;
         this.total     = total;
         this.vat       = vat;
-        this.items     = items  != null ? Collections.unmodifiableList(items)   : Collections.emptyList();
+        this.items     = items   != null ? Collections.unmodifiableList(items)   : Collections.emptyList();
         this.vatRows   = vatRows != null ? Collections.unmodifiableList(vatRows) : Collections.emptyList();
+        this.cashier   = cashier;
     }
 
     @Override
     public String toString() {
         return "ReceiptData{clientCui='" + clientCui + "', date='" + date
                 + "', total=" + total + ", vat=" + vat
+                + ", cashier='" + cashier + "'"
                 + ", items=" + items + ", vatRows=" + vatRows + "}";
     }
 }

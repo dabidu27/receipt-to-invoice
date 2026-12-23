@@ -18,14 +18,16 @@ public class InvoiceSummaryDto {
     public final String createdAt; // "2026-11-04"
 
     public final String series;
+    public final String issuedBy;
 
-    public InvoiceSummaryDto(long id, String number, String clientName, String total, String createdAt, String series) {
+    public InvoiceSummaryDto(long id, String number, String clientName, String total, String createdAt, String series, String issuedBy) {
         this.id = id;
         this.number = number;
         this.clientName = clientName;
         this.total = total;
         this.createdAt = createdAt;
         this.series = series;
+        this.issuedBy = issuedBy;
     }
 
     public String getFormattedDate() {
@@ -60,11 +62,12 @@ public class InvoiceSummaryDto {
                 Objects.equals(clientName, that.clientName) &&
                 Objects.equals(total, that.total) &&
                 Objects.equals(createdAt, that.createdAt) &&
-                Objects.equals(series, that.series);
+                Objects.equals(series, that.series) &&
+                Objects.equals(issuedBy, that.issuedBy);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, number, clientName, total, createdAt, series);
+        return Objects.hash(id, number, clientName, total, createdAt, series, issuedBy);
     }
 }

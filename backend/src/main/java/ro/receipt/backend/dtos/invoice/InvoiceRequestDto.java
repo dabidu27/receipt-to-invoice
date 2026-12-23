@@ -5,7 +5,7 @@ import ro.receipt.parser.VatRow;
 
 import java.util.List;
 
-public record InvoiceRequestDto(String clientCui, String date, String total, String vat, List<ReceiptItemDto> items, List<VatRowDto> vatRows){
+public record InvoiceRequestDto(String clientCui, String date, String total, String vat, List<ReceiptItemDto> items, List<VatRowDto> vatRows, String cashier){
 
     public record ReceiptItemDto(String name, String unit, String qty, String grossUnit, String grossLine, String vatLetter) {
         public ReceiptItem toReceiptItem() {

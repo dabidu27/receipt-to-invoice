@@ -34,6 +34,11 @@
     <string name="valoare_tva">Valoare TVA</string>
     <string name="baza_tva">Sumă brută</string>
     <string name="cota_format">Cota %1$s (%2$s%%)</string>
+    <string name="casier">Casier (opțional)</string>
+    <string name="cota_numar">Cota #%1$d</string>
+    <string name="litera_cota">Cotă (ex: A)</string>
+    <string name="procent_tva">Procent TVA (%)</string>
+    <string name="adauga_cota_tva">+ Adaugă cotă TVA</string>
 
     <!-- PdfPreviewActivity strings -->
     <string name="invoice_preview">Previzualizare factură</string>
@@ -83,6 +88,7 @@
     <string name="currency_ron">RON</string>
     <string name="invoice_row_title_format">%1$s  ·  %2$s</string>
     <string name="invoice_row_subtitle_format">%1$s  ·  %2$s RON</string>
+    <string name="invoice_row_subtitle_with_issuer_format">%1$s  ·  %2$s RON  ·  %3$s</string>
 
     <string name="menu_edit">Editează datele firmei</string>
     <string name="save_button">Salvează</string>

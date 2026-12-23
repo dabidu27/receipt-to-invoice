@@ -35,6 +35,10 @@ public class ReceiptParser {
     // Date printed day first: 04.11.2026
     private static final Pattern DATE_DMY = Pattern.compile("\\b(\\d{2})\\.\\s?(\\d{2})\\.\\s?(\\d{4})\\b");
 
+    // Cashier line: "CASIER: STROEA GIANINA", "CASIER: 001", etc.
+    private static final Pattern CASIER_LINE = Pattern.compile("(?im)^\\s*CASIER\\s*(?:[:;]\\s*|\\s+)([^\\r\\n]+)");
+    private static final Pattern HAS_LETTER = Pattern.compile("\\p{L}");
+
     // Utility class — no instances
     private ReceiptParser() { }
 
@@ -85,10 +89,13 @@ public class ReceiptParser {
         // ---- Date ----
         String date = findDate(text);
 
+        // ---- Cashier ----
+        String cashier = findCashier(text);
+
         // ---- Items ----
         List<ReceiptItem> items = ReceiptItemParser.parse(text);
 
-        return new ReceiptData(clientCuiStr, date, totalStr, vatStr, items, vatRows);
+        return new ReceiptData(clientCuiStr, date, totalStr, vatStr, items, vatRows, cashier);
     }
 
     // -------------------------------------------------------------------------
@@ -138,6 +145,17 @@ public class ReceiptParser {
         if (ymd.find()) return ymd.group(1) + "-" + ymd.group(2) + "-" + ymd.group(3);
         Matcher dmy = DATE_DMY.matcher(text);
         if (dmy.find()) return dmy.group(3) + "-" + dmy.group(2) + "-" + dmy.group(1);
+        return null;
+    }
+
+    private static String findCashier(String text) {
+        Matcher m = CASIER_LINE.matcher(text);
+        while (m.find()) {
+            String candidate = m.group(1).trim();
+            if (!candidate.isEmpty() && HAS_LETTER.matcher(candidate).find()) {
+                return candidate;
+            }
+        }
         return null;
     }
 

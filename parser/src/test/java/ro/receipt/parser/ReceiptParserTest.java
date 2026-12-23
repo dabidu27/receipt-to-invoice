@@ -44,6 +44,7 @@ public class ReceiptParserTest {
         assertEquals("600.27",   r.total);
         assertEquals("104.18",   r.vat);
         assertEquals("2026-11-04", r.date);
+        assertEquals("STROEA GIANINA", r.cashier);
     }
 
     @Test
@@ -54,6 +55,7 @@ public class ReceiptParserTest {
         assertEquals("3500.04",    r.total);
         assertEquals("607.44",     r.vat);
         assertEquals("2026-11-25", r.date);
+        assertEquals("MATEI MLlHAELA", r.cashier);
     }
 
     @Test
@@ -116,5 +118,36 @@ public class ReceiptParserTest {
         assertEquals("21.00",   vr.ratePercent);
         assertEquals("607.44",  vr.vatAmount);
         assertEquals("3500.04", vr.grossAmount);
+    }
+
+    // -------------------------------------------------------------------------
+    // Cashier extraction
+    // -------------------------------------------------------------------------
+
+    @Test
+    void parseReceipt001WithoutCashierReturnsNull() {
+        ReceiptData r = ReceiptParser.parse(loadReceipt("001.txt"), "RO11997009");
+        assertNull(r.cashier);
+    }
+
+    @Test
+    void parseCashierIgnoresNumericIdEvenWhenFirst() {
+        String text = "CASIER: 001\nCASIER: ION POPESCU\n";
+        ReceiptData r = ReceiptParser.parse(text, null);
+        assertEquals("ION POPESCU", r.cashier);
+    }
+
+    @Test
+    void parseCashierWithOnlyNumericIdReturnsNull() {
+        String text = "CASIER: 001\n";
+        ReceiptData r = ReceiptParser.parse(text, null);
+        assertNull(r.cashier);
+    }
+
+    @Test
+    void parseCashierCaseInsensitiveAndDiacritics() {
+        String text = "Casier: Ștefan Bălan\nCasier: 002\n";
+        ReceiptData r = ReceiptParser.parse(text, null);
+        assertEquals("Ștefan Bălan", r.cashier);
     }
 }

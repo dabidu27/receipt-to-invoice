@@ -46,6 +46,7 @@ public class PreviewReceiptDataActivity extends AppCompatActivity {
     private EditText etClientCui;
     private EditText etTotal;
     private EditText etTVA;
+    private EditText etCashier;
     private DatePicker dtData;
 
     private LinearLayout llItemsContainer;
@@ -53,6 +54,7 @@ public class PreviewReceiptDataActivity extends AppCompatActivity {
     private TextView tvItemsHeader;
 
     private LinearLayout llVatContainer;
+    private Button btnAddVatRow;
     private TextView tvVatHeader;
 
     private Button btnToInvoice;
@@ -121,6 +123,7 @@ public class PreviewReceiptDataActivity extends AppCompatActivity {
             }
             etTotal.setText(receiptData.total != null ? receiptData.total : getString(R.string.default_zero));
             etTVA.setText(receiptData.vat != null ? receiptData.vat : getString(R.string.default_zero));
+            etCashier.setText(receiptData.cashier != null ? receiptData.cashier : "");
             rawDate = receiptData.date;
 
             // Populate items
@@ -132,18 +135,18 @@ public class PreviewReceiptDataActivity extends AppCompatActivity {
 
             // Populate VAT rows
             if (receiptData.vatRows != null && !receiptData.vatRows.isEmpty()) {
-                tvVatHeader.setVisibility(View.VISIBLE);
-                llVatContainer.setVisibility(View.VISIBLE);
                 for (VatRow vatRow : receiptData.vatRows) {
                     addVatRowView(vatRow);
                 }
             } else {
-                tvVatHeader.setVisibility(View.GONE);
-                llVatContainer.setVisibility(View.GONE);
+                addVatRowView(null);
             }
+        } else {
+            addVatRowView(null);
         }
 
         btnAddItem.setOnClickListener(v -> addItemView(null));
+        btnAddVatRow.setOnClickListener(v -> addVatRowView(null));
 
         ParsedDate date = parseDate(rawDate);
         dtData.init(date.year, date.getDatePickerMonth(), date.day, null);
@@ -206,17 +209,25 @@ public class PreviewReceiptDataActivity extends AppCompatActivity {
             List<VatRow> updatedVatRows = new ArrayList<>();
             for (int i = 0; i < llVatContainer.getChildCount(); i++) {
                 View card = llVatContainer.getChildAt(i);
-                VatRow original = (VatRow) card.getTag();
+                EditText etVatLetter = card.findViewById(R.id.etVatLetter);
+                EditText etVatRate = card.findViewById(R.id.etVatRate);
                 EditText etVatAmount = card.findViewById(R.id.etVatAmount);
                 EditText etVatGrossAmount = card.findViewById(R.id.etVatGrossAmount);
 
-                String letter = original != null ? original.letter : "";
-                String rate = original != null ? original.ratePercent : "";
+                String letter = etVatLetter.getText().toString().trim();
+                String rate = etVatRate.getText().toString().trim();
+                String vatAmount = etVatAmount.getText().toString().trim();
+                String grossAmount = etVatGrossAmount.getText().toString().trim();
+
+                if (letter.isEmpty() && rate.isEmpty() && vatAmount.isEmpty() && grossAmount.isEmpty()) {
+                    continue;
+                }
+
                 updatedVatRows.add(new VatRow(
                         letter,
                         rate,
-                        etVatAmount.getText().toString().trim(),
-                        etVatGrossAmount.getText().toString().trim()
+                        vatAmount,
+                        grossAmount
                 ));
             }
 
@@ -225,13 +236,17 @@ public class PreviewReceiptDataActivity extends AppCompatActivity {
             int day = dtData.getDayOfMonth();
             String formattedDate = String.format(Locale.getDefault(), "%04d-%02d-%02d", year, month, day);
 
+            String cashierText = etCashier.getText().toString().trim();
+            String cashier = cashierText.isEmpty() ? null : cashierText;
+
             ReceiptData updatedReceiptData = new ReceiptData(
                     etClientCui.getText().toString().trim(),
                     formattedDate,
                     etTotal.getText().toString().trim(),
                     etTVA.getText().toString().trim(),
                     updatedItems,
-                    updatedVatRows
+                    updatedVatRows,
+                    cashier
             );
             pendingReceiptData = updatedReceiptData;
 
@@ -285,17 +300,37 @@ public class PreviewReceiptDataActivity extends AppCompatActivity {
 
     private void addVatRowView(VatRow vatRow) {
         View card = getLayoutInflater().inflate(R.layout.item_receipt_vat_row_edit, llVatContainer, false);
-        card.setTag(vatRow);
 
-        TextView tvVatLetterRate = card.findViewById(R.id.tvVatLetterRate);
+        EditText etVatLetter = card.findViewById(R.id.etVatLetter);
+        EditText etVatRate = card.findViewById(R.id.etVatRate);
         EditText etVatAmount = card.findViewById(R.id.etVatAmount);
         EditText etVatGrossAmount = card.findViewById(R.id.etVatGrossAmount);
+        Button btnDeleteVatRow = card.findViewById(R.id.btnDeleteVatRow);
 
-        tvVatLetterRate.setText(getString(R.string.cota_format, vatRow.letter, vatRow.ratePercent));
-        etVatAmount.setText(vatRow.vatAmount != null ? vatRow.vatAmount : "");
-        etVatGrossAmount.setText(vatRow.grossAmount != null ? vatRow.grossAmount : "");
+        if (vatRow != null) {
+            etVatLetter.setText(vatRow.letter != null ? vatRow.letter : "");
+            etVatRate.setText(vatRow.ratePercent != null ? vatRow.ratePercent : "");
+            etVatAmount.setText(vatRow.vatAmount != null ? vatRow.vatAmount : "");
+            etVatGrossAmount.setText(vatRow.grossAmount != null ? vatRow.grossAmount : "");
+        }
+
+        btnDeleteVatRow.setOnClickListener(v -> {
+            llVatContainer.removeView(card);
+            renumberVatRows();
+        });
 
         llVatContainer.addView(card);
+        renumberVatRows();
+    }
+
+    private void renumberVatRows() {
+        for (int i = 0; i < llVatContainer.getChildCount(); i++) {
+            View child = llVatContainer.getChildAt(i);
+            TextView tvTitle = child.findViewById(R.id.tvVatTitle);
+            if (tvTitle != null) {
+                tvTitle.setText(getString(R.string.cota_numar, i + 1));
+            }
+        }
     }
 
     public static ParsedDate parseDate(String dateStr) {
@@ -336,6 +371,7 @@ public class PreviewReceiptDataActivity extends AppCompatActivity {
         etTotal = findViewById(R.id.etTotal);
         etTVA = findViewById(R.id.etTVA);
         etClientCui = findViewById(R.id.etClientCui);
+        etCashier = findViewById(R.id.etCashier);
         clearErrorOnType(tilClientCui, etClientCui);
         clearErrorOnType(tilTotal, etTotal);
         clearErrorOnType(tilTVA, etTVA);
@@ -347,6 +383,7 @@ public class PreviewReceiptDataActivity extends AppCompatActivity {
         tvItemsHeader = findViewById(R.id.tvItemsHeader);
 
         llVatContainer = findViewById(R.id.llVatContainer);
+        btnAddVatRow = findViewById(R.id.btnAddVatRow);
         tvVatHeader = findViewById(R.id.tvVatHeader);
     }
 

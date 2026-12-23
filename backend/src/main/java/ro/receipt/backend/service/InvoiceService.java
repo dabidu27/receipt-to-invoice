@@ -153,7 +153,7 @@ public class InvoiceService {
                             rawCui,
                             objectMapper.valueToTree(clientData), //convert to JsonNode
                             objectMapper.valueToTree(previewRequest), //conver to JsonNode
-                            null, //issuedBy
+                            previewRequest.cashier(), //issuedBy
                             "" //no PdfPath yet
                     );
                     summaryRepository.saveAndFlush(newSummary);

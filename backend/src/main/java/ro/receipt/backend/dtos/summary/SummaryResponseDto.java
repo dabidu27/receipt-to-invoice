@@ -11,12 +11,13 @@ public record SummaryResponseDto(Long id,
                                  BigDecimal total,
                                  String clientName,
                                  Instant createdAt,
-                                 String series) {
+                                 String series,
+                                 String issuedBy) {
 
     public static SummaryResponseDto from (Summary s){
 
         JsonNode clientNode = s.getClientData();
         String clientName = (clientNode != null && clientNode.hasNonNull("name")) ? clientNode.get("name").asText() : s.getClientCui(); //CUI as fallback
-        return new SummaryResponseDto(s.getId(), s.getNumber(), s.getTotal(), clientName, s.getCreatedAt(), s.getSeries());
+        return new SummaryResponseDto(s.getId(), s.getNumber(), s.getTotal(), clientName, s.getCreatedAt(), s.getSeries(), s.getIssuedBy());
     }
 }

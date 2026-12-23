@@ -16,6 +16,7 @@ object returned by `ReceiptParser.parse()`.
 | `date` | `string \| null` | Receipt date, ISO format `yyyy-MM-dd` |
 | `total` | `string \| null` | Grand total (gross, VAT-inclusive) e.g. `"600.27"` |
 | `vat` | `string \| null` | Total VAT amount e.g. `"104.18"` |
+| `cashier` | `string \| null` | Cashier name printed on the receipt, excluding numeric IDs like `"001"` |
 | `items` | `ReceiptItem[]` | Line items (may be empty) |
 | `vatRows` | `VatRow[]` | VAT bracket rows (may be empty) |
 
@@ -75,6 +76,7 @@ These are derived by `InvoiceCalculator` and appear in the invoice PDF / review 
   "date": "2026-11-04",
   "total": "600.27",
   "vat": "104.18",
+  "cashier": "STROEA GIANINA",
   "items": [
     {
       "name": "MOTORINA STANDARD",
@@ -109,6 +111,7 @@ These are derived by `InvoiceCalculator` and appear in the invoice PDF / review 
   "date": "2026-11-25",
   "total": "3500.04",
   "vat": "607.44",
+  "cashier": "MATEI MLlHAELA",
   "items": [
     {
       "name": "MOTORINA STANDARD",

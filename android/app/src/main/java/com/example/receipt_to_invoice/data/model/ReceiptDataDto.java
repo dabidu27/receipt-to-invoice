@@ -15,18 +15,20 @@ public class ReceiptDataDto {
     public final String vat;
     public final List<ReceiptItem> items;
     public final List<VatRow> vatRows;
+    public final String cashier;
 
     public ReceiptDataDto(String clientCui, String date, String total, String vat,
-                          List<ReceiptItem> items, List<VatRow> vatRows) {
+                          List<ReceiptItem> items, List<VatRow> vatRows, String cashier) {
         this.clientCui = clientCui;
         this.date = date;
         this.total = total;
         this.vat = vat;
         this.items = items != null ? Collections.unmodifiableList(items) : Collections.emptyList();
         this.vatRows = vatRows != null ? Collections.unmodifiableList(vatRows) : Collections.emptyList();
+        this.cashier = cashier;
     }
 
     public static ReceiptDataDto from(ReceiptData data) {
-        return new ReceiptDataDto(data.clientCui, data.date, data.total, data.vat, data.items, data.vatRows);
+        return new ReceiptDataDto(data.clientCui, data.date, data.total, data.vat, data.items, data.vatRows, data.cashier);
     }
 }
