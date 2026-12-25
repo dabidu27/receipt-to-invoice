@@ -150,4 +150,94 @@ public class ReceiptParserTest {
         ReceiptData r = ReceiptParser.parse(text, null);
         assertEquals("Ștefan Bălan", r.cashier);
     }
+
+    // -------------------------------------------------------------------------
+    // Multi-product receipt with integer quantities and #-ALTE TAXE (SGR)
+    // -------------------------------------------------------------------------
+
+    @Test
+    void parseMultiProductReceiptWithIntegerQuantitiesAndAlteTaxe() {
+        String receiptText = String.join("\n",
+                "S.C. INTEROIL S.R.L.",
+                "FRANCIZA PETROM",
+                "STR. NICOLAE MANTU, NR. 30",
+                "MUN. GALATI, JUD. GALATI",
+                "C.I.F.: RO11997009",
+                "BON FISCAL",
+                "NUMAR POS: 1",
+                "NUMAR TRANZACTIE: 4250411/1/261224/58",
+                "NESQUIK STRAWBERRY BATON CEREALE 23,5G",
+                "1 BUC X 3,00 3,00 A",
+                "APA PERLA HARGHITEI CARBO 0,5L PET SGR",
+                "1 BUC X 3,99 3,99 B",
+                "GARANTIE PET",
+                "1 BUC X 0,50 0,50 #",
+                "TOTAL: 7,49",
+                "NUMERAR 7,49",
+                "TVA VALOARE TOTAL",
+                "A-21,00% 0,52 3,00",
+                "B-11,00% 0,40 3,99",
+                "#-ALTE TAXE 0,00 0,50",
+                "TOTAL TAXE: 0,92",
+                "CASIER: STROEA GIANINA",
+                "CASIER: 001",
+                "NUMAR BON: 0229-00057",
+                "24.12.2026 07:45:49"
+        );
+
+        ReceiptData r = ReceiptParser.parse(receiptText, "RO11997009");
+
+        assertNull(r.clientCui);
+        assertEquals("2026-12-24", r.date);
+        assertEquals("STROEA GIANINA", r.cashier);
+        assertEquals("7.49", r.total);
+        assertEquals("0.92", r.vat);
+
+        assertEquals(3, r.items.size());
+        assertEquals("NESQUIK STRAWBERRY BATON CEREALE 23,5G", r.items.get(0).name);
+        assertEquals("1", r.items.get(0).qty);
+        assertEquals("BUC", r.items.get(0).unit);
+        assertEquals("3.00", r.items.get(0).grossUnit);
+        assertEquals("3.00", r.items.get(0).grossLine);
+        assertEquals("A", r.items.get(0).vatLetter);
+
+        assertEquals("APA PERLA HARGHITEI CARBO 0,5L PET SGR", r.items.get(1).name);
+        assertEquals("1", r.items.get(1).qty);
+        assertEquals("BUC", r.items.get(1).unit);
+        assertEquals("3.99", r.items.get(1).grossUnit);
+        assertEquals("3.99", r.items.get(1).grossLine);
+        assertEquals("B", r.items.get(1).vatLetter);
+
+        assertEquals("GARANTIE PET", r.items.get(2).name);
+        assertEquals("1", r.items.get(2).qty);
+        assertEquals("BUC", r.items.get(2).unit);
+        assertEquals("0.50", r.items.get(2).grossUnit);
+        assertEquals("0.50", r.items.get(2).grossLine);
+        assertEquals("#", r.items.get(2).vatLetter);
+
+        assertEquals(3, r.vatRows.size());
+        assertEquals("A", r.vatRows.get(0).letter);
+        assertEquals("21.00", r.vatRows.get(0).ratePercent);
+        assertEquals("0.52", r.vatRows.get(0).vatAmount);
+        assertEquals("3.00", r.vatRows.get(0).grossAmount);
+
+        assertEquals("B", r.vatRows.get(1).letter);
+        assertEquals("11.00", r.vatRows.get(1).ratePercent);
+        assertEquals("0.40", r.vatRows.get(1).vatAmount);
+        assertEquals("3.99", r.vatRows.get(1).grossAmount);
+
+        assertEquals("#", r.vatRows.get(2).letter);
+        assertEquals("0.00", r.vatRows.get(2).ratePercent);
+        assertEquals("0.00", r.vatRows.get(2).vatAmount);
+        assertEquals("0.50", r.vatRows.get(2).grossAmount);
+
+        List<InvoiceCalculator.LineResult> lines = InvoiceCalculator.computeLines(r);
+        InvoiceCalculator.TotalsResult totals = InvoiceCalculator.computeTotals(r, lines);
+        List<InvoiceValidator.Warning> warnings = InvoiceValidator.validate(r, lines, totals);
+
+        assertEquals("6.57", totals.totalNet);
+        assertEquals("0.92", totals.totalVat);
+        assertEquals("7.49", totals.totalGeneral);
+        assertTrue(warnings.isEmpty(), "expected no validation warnings, got: " + warnings);
+    }
 }

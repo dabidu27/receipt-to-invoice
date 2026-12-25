@@ -21,10 +21,10 @@ public class ReceiptParser {
     // Amount as printed: "600,27", "104, 18" (space after comma), or "3 500,04" (space thousands sep)
     private static final String AMOUNT = "\\d+(?:[ .]\\d+)*[.,]\\s?\\d{2}";
 
-    // VAT row: handles both "A-21,00% 104,18 600,27" (2 amounts) AND "A-21,00% 600,27" (1 amount)
+    // VAT row: handles both "A-21,00% 104,18 600,27" / "A-21,00% 600,27" AND "#-ALTE TAXE 0,00 0,50"
     private static final Pattern VAT_ROW = Pattern.compile(
-            "\\b([A-Z])\\s*-\\s*(\\d{1,2}(?:[.,]\\s?\\d{1,2})?)\\s*%\\s+(?:("
-                    + AMOUNT + ")\\s+)?(" + AMOUNT + ")");
+            "(?:\\b([A-Z])\\s*-\\s*(\\d{1,2}(?:[.,]\\s?\\d{1,2})?)\\s*%|(#)\\s*-\\s*(?i:ALTE\\s+TAXE))"
+                    + "\\s+(?:(" + AMOUNT + ")\\s+)?(" + AMOUNT + ")");
 
     // Total VAT line: "SUMA TAXE", "TOTAL TAXE", "SUMA TVA", "TOTAL TVA", OCR typos
     private static final Pattern VAT_TOTAL = Pattern.compile(
@@ -106,10 +106,17 @@ public class ReceiptParser {
         List<VatRow> rows = new ArrayList<>();
         Matcher m = VAT_ROW.matcher(text);
         while (m.find()) {
-            String letter      = m.group(1);
-            String ratePct     = normaliseRate(m.group(2));
-            String vatAmount   = m.group(3) != null ? format(toDecimal(m.group(3))) : null;
-            String grossAmount = format(toDecimal(m.group(4)));
+            String letter;
+            String ratePct;
+            if (m.group(1) != null) {
+                letter  = m.group(1);
+                ratePct = normaliseRate(m.group(2));
+            } else {
+                letter  = m.group(3);
+                ratePct = "0.00";
+            }
+            String vatAmount   = m.group(4) != null ? format(toDecimal(m.group(4))) : null;
+            String grossAmount = format(toDecimal(m.group(5)));
             rows.add(new VatRow(letter, ratePct, vatAmount, grossAmount));
         }
         return rows;

@@ -185,4 +185,72 @@ public class ReceiptItemParserTest {
         List<ReceiptItem> items = ReceiptItemParser.parse(text);
         assertEquals("PRODUS TEST", items.get(0).name);
     }
+
+    // -------------------------------------------------------------------------
+    // Multiple items with integer quantities and SGR deposit ('#')
+    // -------------------------------------------------------------------------
+
+    @Test
+    void multipleItemsWithIntegerQuantitiesAndSgrDeposit() {
+        String text =
+                "NESQUIK STRAWBERRY BATON CEREALE 23,5G\n" +
+                "1 BUC X 3,00 3,00 A\n" +
+                "APA PERLA HARGHITEI CARBO 0,5L PET SGR\n" +
+                "1 BUC X 3,99 3,99 B\n" +
+                "GARANTIE PET\n" +
+                "1 BUC X 0,50 0,50 #\n";
+
+        List<ReceiptItem> items = ReceiptItemParser.parse(text);
+
+        assertEquals(3, items.size());
+
+        assertEquals("NESQUIK STRAWBERRY BATON CEREALE 23,5G", items.get(0).name);
+        assertEquals("BUC",  items.get(0).unit);
+        assertEquals("1",    items.get(0).qty);
+        assertEquals("3.00", items.get(0).grossUnit);
+        assertEquals("3.00", items.get(0).grossLine);
+        assertEquals("A",    items.get(0).vatLetter);
+
+        assertEquals("APA PERLA HARGHITEI CARBO 0,5L PET SGR", items.get(1).name);
+        assertEquals("BUC",  items.get(1).unit);
+        assertEquals("1",    items.get(1).qty);
+        assertEquals("3.99", items.get(1).grossUnit);
+        assertEquals("3.99", items.get(1).grossLine);
+        assertEquals("B",    items.get(1).vatLetter);
+
+        assertEquals("GARANTIE PET", items.get(2).name);
+        assertEquals("BUC",  items.get(2).unit);
+        assertEquals("1",    items.get(2).qty);
+        assertEquals("0.50", items.get(2).grossUnit);
+        assertEquals("0.50", items.get(2).grossLine);
+        assertEquals("#",    items.get(2).vatLetter);
+    }
+
+    @Test
+    void detailLineWithoutNameDoesNotBorrowPreviousItem() {
+        String text =
+                "PRODUS UNU\n" +
+                "1 BUC X 3,00 3,00 A\n" +
+                "1 BUC X 2,00 2,00 B\n";
+
+        List<ReceiptItem> items = ReceiptItemParser.parse(text);
+
+        assertEquals(1, items.size());
+        assertEquals("PRODUS UNU", items.get(0).name);
+    }
+
+    @Test
+    void normalisesWhitespaceAndDecimalSpacesInProductName() {
+        String text =
+                "NESQUIK   STRAWBERRY BATON   CEREALE 23, 5G\n" +
+                "1 BUC X 3,00 3,00 A\n" +
+                "APA PERLA HARGHITEI,  CARBO 0, 5L PET SGR\n" +
+                "1 BUC X 3,99 3,99 B\n";
+
+        List<ReceiptItem> items = ReceiptItemParser.parse(text);
+
+        assertEquals(2, items.size());
+        assertEquals("NESQUIK STRAWBERRY BATON CEREALE 23,5G", items.get(0).name);
+        assertEquals("APA PERLA HARGHITEI, CARBO 0,5L PET SGR", items.get(1).name);
+    }
 }

@@ -37,27 +37,33 @@ public class ReceiptItemParser {
     private static final String AMT =
             "-?\\d+(?:[. ]\\d{3})*[.,]\\s?\\d{2,4}";
 
+    /**
+     * Quantity token: integer (e.g. "1", "2") or decimal (e.g. "54, 97", "342,4696").
+     */
+    private static final String QTY =
+            "-?\\d+(?:[. ]\\d{3})*(?:[.,]\\s?\\d{1,4})?";
+
     // ------------------------------------------------------------------ detail line
 
     /**
      * Detail line pattern.
      * Groups:
-     *   1 = qty          e.g. "54, 97"
-     *   2 = unit         e.g. "L"
+     *   1 = qty          e.g. "54, 97" or "1"
+     *   2 = unit         e.g. "L" or "BUC"
      *   3 = gross unit   e.g. "10,92"
      *   4 = gross line   e.g. "600, 27"  (may be negative for returns)
-     *   5 = VAT letter   e.g. "A"
+     *   5 = VAT letter   e.g. "A" or "#" (SGR / ALTE TAXE)
      *
      * The separator between unit and unit price is "X", "x", or "×",
      * and may be glued to the unit token (e.g. "LX" in some OCR outputs).
      */
     private static final Pattern DETAIL = Pattern.compile(
-            "^\\s*(" + AMT + ")"                       // group 1: qty
+            "^\\s*(" + QTY + ")"                       // group 1: qty
             + "\\s+([A-Z]{1,3})"                       // group 2: unit
             + "\\s*[Xx×]\\s*"                          // separator  X / x / ×
             + "(" + AMT + ")"                          // group 3: gross unit price
             + "\\s+(-?" + AMT.substring(2) + ")"      // group 4: gross line total (allow leading -)
-            + "\\s+([A-Z])\\s*$",                      // group 5: VAT letter
+            + "\\s+([A-Z#])\\s*$",                     // group 5: VAT letter or '#'
             Pattern.MULTILINE);
 
     // ------------------------------------------------------------------ name line
@@ -156,11 +162,16 @@ public class ReceiptItemParser {
         for (int j = detailIndex - 1; j >= 0; j--) {
             String candidate = lines[j].trim();
             if (candidate.isEmpty()) continue;
+            if (DETAIL.matcher(candidate).matches()) return null;
             if (NOT_A_NAME.matcher(candidate).find()) continue;
 
             // Strip leading product-code token (e.g. "3 ", "* 2 ")
             candidate = LEADING_CODE.matcher(candidate).replaceFirst("").trim();
             if (candidate.isEmpty()) continue;
+
+            // Collapse multiple spaces to one and remove OCR spaces after decimal separators
+            candidate = candidate.replaceAll("\\s+", " ");
+            candidate = candidate.replaceAll("(\\d[.,])\\s+(\\d)", "$1$2");
 
             return candidate;
         }
