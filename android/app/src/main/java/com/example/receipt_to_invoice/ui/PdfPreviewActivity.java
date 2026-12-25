@@ -2,6 +2,7 @@ package com.example.receipt_to_invoice.ui;
 
 import android.content.ContentResolver;
 import android.content.ContentValues;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -13,6 +14,7 @@ import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
+import android.print.PrintManager;
 import android.provider.MediaStore;
 import android.util.Log;
 import android.view.View;
@@ -22,6 +24,7 @@ import android.widget.ProgressBar;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -31,6 +34,7 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.example.receipt_to_invoice.R;
 import com.example.receipt_to_invoice.data.model.ReceiptDataDto;
+import com.example.receipt_to_invoice.print.PdfFilePrintAdapter;
 import com.example.receipt_to_invoice.ui.uistate.PreviewUiState;
 import com.example.receipt_to_invoice.viewmodel.PreviewViewModel;
 import com.github.chrisbanes.photoview.PhotoView;
@@ -61,6 +65,7 @@ public class PdfPreviewActivity extends AppCompatActivity {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     private Button saveButton;
+    private Button printButton;
 
     private ProgressBar progressBar;
 
@@ -90,6 +95,7 @@ public class PdfPreviewActivity extends AppCompatActivity {
 
         saveButton = findViewById(R.id.saveButton);
         progressBar = findViewById(R.id.pdfPreviewProgressBar);
+        printButton = findViewById(R.id.printButton);
 
         setTitle(R.string.invoice_preview);
         if(getSupportActionBar() != null){
@@ -111,17 +117,19 @@ public class PdfPreviewActivity extends AppCompatActivity {
                         errorSnackbar = null;
                     }
                     saveButton.setEnabled(false);
+                    printButton.setEnabled(false);
                 }else if (previewUiState.status == PreviewUiState.STATUS.ERROR){
                     progressBar.setVisibility(View.GONE);
                     if(errorSnackbar != null)
                         errorSnackbar.dismiss();
                     errorSnackbar = Snackbar.make(findViewById(R.id.main), previewUiState.errorMessage, Snackbar.LENGTH_INDEFINITE)
-                            .setAnchorView(saveButton)
+                            .setAnchorView(findViewById(R.id.bottomActions))
                             .setAction(R.string.retry_action, v -> {
                                 viewModel.retryLastAction();
                             });
                     errorSnackbar.show();
                     saveButton.setEnabled(true);
+                    printButton.setEnabled(true);
                 }else if(previewUiState.status == PreviewUiState.STATUS.SUCCESS){
                     progressBar.setVisibility(View.GONE);
                     if(errorSnackbar != null) {
@@ -129,6 +137,7 @@ public class PdfPreviewActivity extends AppCompatActivity {
                         errorSnackbar = null;
                     }
                     saveButton.setEnabled(true);
+                    printButton.setEnabled(true);
                 }
 
                 if(previewUiState.pdfToRender != null){ //We render a PDF whenever it is present, meaning this covers both success and loading with data
@@ -149,11 +158,13 @@ public class PdfPreviewActivity extends AppCompatActivity {
 
             if(event instanceof PreviewViewModel.Save){
 
-
                 File file = ((PreviewViewModel.Save) event).finalPdf;
                 String fileName = ((PreviewViewModel.Save) event).filename;
 
                 executor.execute(() -> savePdfToDownloads(file, fileName));
+            }else if(event instanceof PreviewViewModel.Print){
+                PreviewViewModel.Print printEvent = (PreviewViewModel.Print)event;
+                printPdf(printEvent.finalPdf, printEvent.filename);
             }
         });
 
@@ -207,7 +218,7 @@ public class PdfPreviewActivity extends AppCompatActivity {
         saveButton.setOnClickListener(v -> {
             if(getIntent().getStringExtra("PDF_NAME") == null)
                 //Get file from DB
-                viewModel.getFinal(receiptDataDto);
+                viewModel.getFinal(receiptDataDto, "SAVE");
             else{
                 String fileName = getIntent().getStringExtra("PDF_NAME");
                 executor.execute(() -> {
@@ -217,6 +228,34 @@ public class PdfPreviewActivity extends AppCompatActivity {
             }
         });
 
+        printButton.setOnClickListener(v -> {
+            if(getIntent().getStringExtra("PDF_NAME") == null)
+                //Get file from DB
+                viewModel.getFinal(receiptDataDto, "PRINT");
+            else{
+                String fileName = getIntent().getStringExtra("PDF_NAME");
+                File file = new File(getCacheDir(), fileName);
+                printPdf(file, fileName);
+            }
+        });
+
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                navigateBack();
+            }
+        });
+
+    }
+
+    private void printPdf(File file, String fileName) {
+        if (file == null || fileName == null) return;
+        PrintManager printManager = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+        if (printManager == null) {
+            Toast.makeText(this, R.string.print_unavailable, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        printManager.print(fileName, new PdfFilePrintAdapter(file, fileName), null);
     }
 
     private void savePdfToDownloads(File file, String fileName) {
@@ -293,7 +332,7 @@ public class PdfPreviewActivity extends AppCompatActivity {
             mainHandler.post(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 Snackbar.make(findViewById(R.id.main), getString(R.string.save_failed_with_error, e.getMessage()), Snackbar.LENGTH_INDEFINITE)
-                        .setAnchorView(saveButton)
+                        .setAnchorView(findViewById(R.id.bottomActions))
                         .setAction(R.string.retry_action, v -> executor.execute(() -> savePdfToDownloads(file, fileName))) //retry also on background thread
                         .show();
             });
@@ -319,7 +358,7 @@ public class PdfPreviewActivity extends AppCompatActivity {
             mainHandler.post(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 Snackbar.make(findViewById(R.id.main), getString(R.string.error_loading_asset, e.getMessage()), Snackbar.LENGTH_SHORT)
-                        .setAnchorView(saveButton)
+                        .setAnchorView(findViewById(R.id.bottomActions))
                         .setAction(R.string.retry_action, v -> copyToCache(pdfBytes, name))
                         .show();
             });
@@ -357,7 +396,7 @@ public class PdfPreviewActivity extends AppCompatActivity {
                 mainHandler.post(() -> {
                     if (isFinishing() || isDestroyed()) return;
                     Snackbar.make(findViewById(R.id.main), getString(R.string.failed_to_render_pdf, e.getMessage()), Snackbar.LENGTH_INDEFINITE)
-                            .setAnchorView(saveButton)
+                            .setAnchorView(findViewById(R.id.bottomActions))
                             .setAction(R.string.retry_action, v -> executor.execute(() -> renderPdf(pdfFile))) //retry also on background thread
                             .show();
                 });
@@ -372,9 +411,21 @@ public class PdfPreviewActivity extends AppCompatActivity {
         executor.shutdownNow();
     }
 
+    private void navigateBack() {
+        if(viewModel.hasSavedFinal()){
+            boolean isNewInvoice = getIntent().getStringExtra("PDF_NAME") == null;
+            Intent intent = new Intent(PdfPreviewActivity.this, MainActivity.class);
+            //The flags clear all intermediate activities off the stack to return cleanly to MainActivity.
+            intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            intent.putExtra("NEW_SUMMARY", isNewInvoice);
+            startActivity(intent);
+        }
+        finish();
+    }
+
     @Override
     public boolean onSupportNavigateUp() {
-        finish();
+        navigateBack();
         return true;
     }
 }

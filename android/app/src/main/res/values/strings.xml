@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Bon la Factură</string>
+    <string name="app_name">Notă de informare</string>
     <string name="popup_camera">Fă o poză</string>
     <string name="popup_gallery">Alege din galerie</string>
     <string name="hello_world">Salut, lume!</string>
@@ -43,6 +43,8 @@
     <!-- PdfPreviewActivity strings -->
     <string name="invoice_preview">Previzualizare factură</string>
     <string name="save_to_device">Salvează pe dispozitiv</string>
+    <string name="print_invoice">Imprimă</string>
+    <string name="print_unavailable">Serviciul de imprimare nu este disponibil</string>
     <string name="sample_invoice_file_name">sample_invoice.pdf</string>
     <string name="pdf_mime_type">application/pdf</string>
     <string name="failed_to_render_pdf">Randarea PDF-ului a eșuat: %1$s</string>
